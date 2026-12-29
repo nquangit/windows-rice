@@ -1,34 +1,36 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force
 #NoTrayIcon
-; Dải số workspace cho GlazeWM, ở giữa cạnh trên mỗi màn hình.
-;   Nền xanh  : workspace đang dùng      Nền vàng: đã bấm phím chủ, chờ phím lệnh
-;   Nền xám   : workspace đang hiện ở màn hình còn lại
-;   Số sáng, có chấm: có cửa sổ         Số mờ   : trống
-; Bình thường dải số ẩn. Nó hiện khi bấm phím chủ hoặc khi đổi workspace, rồi tự
-; ẩn sau HIDE_AFTER mili giây. Muốn luôn hiện: đặt ALWAYS_SHOW := true.
-; Chuột bấm xuyên qua được. GlazeWM tự chạy file này và nó tự thoát theo GlazeWM.
+; Workspace bar for GlazeWM, at the top centre of each monitor.
+;   Blue cell  : focused workspace         Yellow cell: prefix pressed, waiting for a key
+;   Gray cell  : workspace shown on the other monitor
+;   Bright number with a dot: has windows  Dim number : empty
+; The right side shows the time.
+; The bar is normally hidden. It appears when you press the prefix or change
+; workspace, then hides after HIDE_AFTER ms. To keep it visible: ALWAYS_SHOW := true.
+; Clicks pass through it. GlazeWM starts this file, and it exits with GlazeWM.
 ;
-; File này cũng xử lý phím số. Mỗi màn hình có bộ 1-5 riêng (trái: 1-5, phải:
-; R1-R5) mà GlazeWM không có lệnh "số N ở màn hình này". Nên khi bấm số,
-; config.yaml bật rồi tắt ngay mode rỗng "goN" / "sendN" làm tín hiệu, và file này
-; gửi lại lệnh với đúng tên workspace. Dải số tắt thì phím số cũng không chạy.
+; This file also handles the number keys. Each monitor has its own 1-5 (left: 1-5,
+; right: R1-R5), but GlazeWM has no "number N on this monitor" command. So a number
+; key makes config.yaml turn the empty mode "goN" / "sendN" on and off as a signal, and
+; this file sends the command with the right workspace name. No bar, no number keys.
 
 TITLE := "glazewm-bar"
 PORT := 6123
 ALWAYS_SHOW := false, HIDE_AFTER := 1200
-; Kích thước (pixel): ô số, khoảng đệm, viền bóng, cách mép trên, cỡ chữ.
+SHOW_CLOCK := true, CLOCK_WIDTH := 42
+; Sizes (pixels): number cell, padding, shadow, distance from the top, font.
 CELL := 24, PAD := 3, SHADOW := 6, TOP := 4, FONT := 12
-; Màu ARGB.
+; ARGB colors.
 C_BG := 0xF21E1E2E, C_BLUE := 0xFF8DBCFF, C_YELLOW := 0xFFF9E2AF, C_GRAY := 0xFF585B70
 C_DARK := 0xFF11111B, C_TEXT := 0xFFF5F5F5, C_DIM := 0xFF7F849C
 EVENTS := "focus_changed focused_container_moved window_managed window_unmanaged "
     . "workspace_activated workspace_deactivated workspace_updated monitor_added "
     . "monitor_updated monitor_removed binding_modes_changed application_exiting"
 
-bars := Map()          ; id màn hình -> {gui, key}
+bars := Map()          ; monitor id -> {gui, key}
 monitors := []
-side := "", mode := "", shown := "", visible := false
+side := "", mode := "", shown := "", visible := false, clock := ""
 sock := -1, rx := Buffer(1 << 22), rxLen := 0
 querying := false, dirty := false
 
@@ -45,9 +47,13 @@ DllCall("gdiplus\GdipCreateStringFormat", "int", 0x1000, "int", 0, "ptr*", &hFor
 DllCall("gdiplus\GdipSetStringFormatAlign", "ptr", hFormat, "int", 1)
 DllCall("gdiplus\GdipSetStringFormatLineAlign", "ptr", hFormat, "int", 1)
 OnMessage(0x8001, OnSocket)
+#Include border.ahk
+#Include popup.ahk
+#Include find.ahk
+BorderStart()
 Connect()
 
-; ---------- Kết nối tới GlazeWM (WebSocket trên localhost) ----------
+; ---------- Connection to GlazeWM (WebSocket on localhost) ----------
 
 Connect() {
     global sock, rxLen, querying, dirty
@@ -66,7 +72,7 @@ Connect() {
         DllCall("ws2_32\closesocket", "ptr", s)
         Sleep(250)
     }
-    ExitApp          ; GlazeWM không còn chạy
+    ExitApp          ; GlazeWM is no longer running
 }
 
 Handshake(s) {
@@ -74,9 +80,9 @@ Handshake(s) {
         . "Sec-WebSocket-Key: Z2xhemV3bS1iYXItYWhrIQ==`r`nSec-WebSocket-Version: 13`r`n`r`n"
     buf := Buffer(StrLen(req)), StrPut(req, buf, buf.Size, "CP0")
     DllCall("ws2_32\send", "ptr", s, "ptr", buf, "int", buf.Size, "int", 0)
-    DllCall("ws2_32\setsockopt", "ptr", s, "int", 0xFFFF, "int", 0x1006, "uint*", 2000, "int", 4)   ; chờ tối đa 2 giây
+    DllCall("ws2_32\setsockopt", "ptr", s, "int", 0xFFFF, "int", 0x1006, "uint*", 2000, "int", 4)   ; wait 2 seconds at most
     resp := "", one := Buffer(1)
-    while !InStr(resp, "`r`n`r`n") {      ; từng byte để không nuốt khung dữ liệu đầu tiên
+    while !InStr(resp, "`r`n`r`n") {      ; byte by byte, so the first data frame is not swallowed
         if (DllCall("ws2_32\recv", "ptr", s, "ptr", one, "int", 1, "int", 0) != 1)
             return false
         resp .= Chr(NumGet(one, 0, "uchar"))
@@ -86,7 +92,7 @@ Handshake(s) {
 
 SendText(text) {
     n := StrPut(text, "UTF-8") - 1
-    f := Buffer(n + 9, 0)                 ; mặt nạ toàn số 0 nên dữ liệu giữ nguyên
+    f := Buffer(n + 9, 0)                 ; all-zero mask, so the data stays as is
     NumPut("uchar", 0x81, f, 0)
     if (n < 126)
         NumPut("uchar", 0x80 | n, f, 1), h := 6
@@ -143,7 +149,7 @@ Reconnect() {
     SetTimer(Connect, -300)
 }
 
-; ---------- Xử lý tin nhắn ----------
+; ---------- Messages ----------
 
 Refresh() {
     global querying, dirty
@@ -163,16 +169,21 @@ OnText(text) {
             if (m[1] = "send")
                 SendText("command move --workspace " side m[2])
             SendText("command focus --workspace " side m[2])
-        } else if (name != mode) {
+        } else if (name = "popup" || name = "find")
+            SetTimer(name = "popup" ? PopupToggle : FindOpen, -1)
+        else if (name != mode) {
             mode := name
+            BorderColor(mode != "")
             for mon in monitors
                 Draw(mon)
             Reveal()
         }
         return
     }
-    if InStr(text, '"eventType":')
+    if InStr(text, '"eventType":') {
+        BorderCheck()        ; windows running as admin send no events to border.ahk
         return Refresh()
+    }
     if !InStr(text, '"clientMessage":"query monitors"')
         return
     querying := false
@@ -203,12 +214,16 @@ OnText(text) {
         Refresh()
 }
 
-; Hiện dải số. Đang chờ phím lệnh thì giữ nguyên, không thì hẹn giờ ẩn.
+; Show the bar. It stays while a key is awaited, otherwise a timer hides it.
 Reveal() {
-    global visible := true
+    global visible := true, clock := SHOW_CLOCK ? FormatTime(, "HH:mm") : ""
+    for mon in monitors
+        Draw(mon)
     for id, b in bars
-        DllCall("ShowWindow", "ptr", b.gui.Hwnd, "int", 4)      ; hiện, không lấy focus
+        DllCall("ShowWindow", "ptr", b.gui.Hwnd, "int", 4)      ; show without taking focus
     SetTimer(Conceal, (mode != "" || ALWAYS_SHOW) ? 0 : -HIDE_AFTER)
+    if (ALWAYS_SHOW && SHOW_CLOCK)
+        SetTimer(Reveal, -20000)
 }
 
 Conceal() {
@@ -217,9 +232,9 @@ Conceal() {
         DllCall("ShowWindow", "ptr", b.gui.Hwnd, "int", 0)
 }
 
-; ---------- Vẽ ----------
+; ---------- Drawing ----------
 
-; Workspace màn hình phải tên là R1-R5 nhưng hiện là 1-5 (display_name).
+; Workspaces on the right monitor are named R1-R5 but shown as 1-5 (display_name).
 Label(w) => w["displayName"] != "" ? w["displayName"] : w["name"]
 
 Draw(m) {
@@ -231,8 +246,9 @@ Draw(m) {
         if w["hasFocus"]
             active := true
     }
+    key .= "|" clock
     if !bars.Has(id) {
-        ; E0x80000: vẽ có độ trong suốt, E0x20: chuột xuyên qua, E0x08000000: không nhận focus.
+        ; E0x80000: per-pixel transparency, E0x20: click-through, E0x08000000: never takes focus.
         g := Gui("-Caption +AlwaysOnTop +ToolWindow -DPIScale +E0x80000 +E0x20 +E0x08000000", TITLE)
         g.Show("Hide w10 h10")
         bars[id] := {gui: g, key: ""}
@@ -246,7 +262,7 @@ Draw(m) {
     b.key := key
     accent := !active ? C_GRAY : mode = "" ? C_BLUE : C_YELLOW
 
-    boxW := list.Length * CELL + PAD * 2, boxH := CELL + PAD * 2
+    boxW := list.Length * CELL + PAD * 2 + (clock != "" ? CLOCK_WIDTH + 8 : 0), boxH := CELL + PAD * 2
     width := boxW + SHADOW * 2, height := boxH + SHADOW * 2
     bi := Buffer(40, 0), NumPut("uint", 40, "int", width, "int", -height, "ushort", 1, "ushort", 32, bi)
     dc := DllCall("CreateCompatibleDC", "ptr", 0, "ptr")
@@ -256,7 +272,7 @@ Draw(m) {
     DllCall("gdiplus\GdipSetSmoothingMode", "ptr", gfx, "int", 4)
     DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", gfx, "int", 4)
 
-    loop SHADOW {          ; bóng: nhiều lớp mờ chồng lên nhau
+    loop SHADOW {          ; shadow: faint layers on top of each other
         d := SHADOW - A_Index
         Box(gfx, SHADOW - d, SHADOW - d + 2, boxW + d * 2, boxH + d * 2 - 2, 8 + d, 0x10000000)
     }
@@ -269,12 +285,14 @@ Draw(m) {
             Box(gfx, x + 1, y + 1, CELL - 2, CELL - 2, 5, accent), color := C_DARK
         else if w["isDisplayed"]
             Box(gfx, x + 1, y + 1, CELL - 2, CELL - 2, 5, C_GRAY), color := C_TEXT
-        DllCall("gdiplus\GdipCreateSolidFill", "uint", color, "ptr*", &brush := 0)
-        rc := Buffer(16), NumPut("float", x, "float", y - (used ? 2 : 0), "float", CELL, "float", CELL, rc)
-        DllCall("gdiplus\GdipDrawString", "ptr", gfx, "wstr", Label(w), "int", -1, "ptr", hFont, "ptr", rc, "ptr", hFormat, "ptr", brush)
+        Write(gfx, Label(w), color, x, y - (used ? 2 : 0), CELL)
         if used
-            DllCall("gdiplus\GdipFillEllipse", "ptr", gfx, "ptr", brush, "float", x + CELL / 2 - 1.5, "float", y + CELL - 6, "float", 3, "float", 3)
-        DllCall("gdiplus\GdipDeleteBrush", "ptr", brush)
+            Box(gfx, x + CELL / 2 - 1.5, y + CELL - 6, 3, 3, 1.5, color)
+    }
+    if (clock != "") {
+        x := SHADOW + PAD + list.Length * CELL + 4, y := SHADOW + PAD
+        Box(gfx, x, y + 5, 1, CELL - 10, 0.5, C_GRAY)
+        Write(gfx, clock, C_TEXT, x + 4, y, CLOCK_WIDTH)
     }
 
     at := Buffer(8), NumPut("int", m["x"] + (m["width"] - width) // 2, "int", m["y"] + TOP - SHADOW, at)
@@ -285,7 +303,14 @@ Draw(m) {
     DllCall("SelectObject", "ptr", dc, "ptr", old), DllCall("DeleteObject", "ptr", bmp), DllCall("DeleteDC", "ptr", dc)
 }
 
-; Hình chữ nhật bo góc: tô nền, và vẽ viền nếu có.
+Write(gfx, text, color, x, y, w) {
+    DllCall("gdiplus\GdipCreateSolidFill", "uint", color, "ptr*", &brush := 0)
+    rc := Buffer(16), NumPut("float", x, "float", y, "float", w, "float", CELL, rc)
+    DllCall("gdiplus\GdipDrawString", "ptr", gfx, "wstr", text, "int", -1, "ptr", hFont, "ptr", rc, "ptr", hFormat, "ptr", brush)
+    DllCall("gdiplus\GdipDeleteBrush", "ptr", brush)
+}
+
+; Rounded rectangle: fill, plus a border if given.
 Box(gfx, x, y, w, h, radius, fill, border := 0, thick := 0) {
     d := radius * 2
     DllCall("gdiplus\GdipCreatePath", "int", 0, "ptr*", &path := 0)
@@ -303,7 +328,7 @@ Box(gfx, x, y, w, h, radius, fill, border := 0, thick := 0) {
     DllCall("gdiplus\GdipDeletePath", "ptr", path)
 }
 
-; Bộ đọc JSON tối giản: đối tượng -> Map, mảng -> Array.
+; Minimal JSON reader: object -> Map, array -> Array.
 ParseJson(s) {
     pos := 1
     return Value()
@@ -320,7 +345,7 @@ ParseJson(s) {
             if (SubStr(s, pos, 1) = "}")
                 return (pos++, o)
             loop {
-                Skip(), k := Str(), Skip(), pos++      ; dấu :
+                Skip(), k := Str(), Skip(), pos++      ; the colon
                 o[k] := Value(), Skip()
                 if (SubStr(s, pos++, 1) != ",")
                     return o
@@ -347,6 +372,6 @@ ParseJson(s) {
         if !RegExMatch(s, 'As)"((?:[^"\\]++|\\.)*+)"', &m, pos)
             throw Error("JSON")
         pos += m.Len
-        return m[1]      ; chỉ cần tên và id nên không giải mã ký tự thoát
+        return m[1]      ; only names and ids matter here, so escapes are not decoded
     }
 }

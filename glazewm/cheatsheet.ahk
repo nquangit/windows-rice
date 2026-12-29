@@ -1,51 +1,53 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Off
 #NoTrayIcon
-; Bảng tra phím GlazeWM. Mở bằng: phím chủ rồi ?
-; Đóng bằng Esc, click chuột, hoặc chuyển sang cửa sổ khác.
-; Script này không đăng ký hotkey toàn cục nên không tranh phím với GlazeWM.
+; GlazeWM shortcut sheet. Open with: prefix then ?
+; Close with Esc, a click, or by switching to another window.
+; It registers no global hotkeys, so it never competes with GlazeWM for keys.
 
 TITLE := "glazewm-cheatsheet"
 PREFIX := "Caps Lock"
 
-if WinExist(TITLE) {          ; đang mở thì đóng lại
+if WinExist(TITLE) {          ; already open: close it
     WinClose(TITLE)
     ExitApp
 }
 
 left := [
-    ["CỬA SỔ", ""],
-    ["h j k l", "Chuyển focus"],
-    ["H J K L", "Dời cửa sổ (Shift)"],
-    ["%", "Chia trái/phải + terminal"],
-    ['"', "Chia trên/dưới + terminal"],
-    ["c", "Mở terminal mới"],
-    ["Space", "Đổi hướng chia"],
-    ["a", "Xếp ô / gỡ ra float"],
-    ["z", "Zoom toàn màn hình"],
-    ["q", "Đóng cửa sổ"],
-    ["d", "Thu nhỏ"],
-    ["o", "Xoay focus"]
+    ["WINDOWS", ""],
+    ["h j k l", "Move focus"],
+    ["H J K L", "Move window (Shift)"],
+    ["%", "Split left/right + terminal"],
+    ['"', "Split top/bottom + terminal"],
+    ["c", "New terminal"],
+    ["``", "Popup terminal"],
+    ["/", "Find window by name"],
+    ["Space", "Change split direction"],
+    ["a", "Toggle tiling / floating"],
+    ["z", "Zoom to fullscreen"],
+    ["q", "Close window"],
+    ["d", "Minimize"],
+    ["o", "Cycle focus"]
 ]
 right := [
     ["WORKSPACE", ""],
-    ["1 - 5", "Workspace của màn hình này"],
-    [". rồi 1 - 5", "Gửi cửa sổ sang workspace"],
-    ["]  /  [", "Kế / trước, cùng màn hình"],
-    ["Tab", "Workspace vừa dùng"],
-    ["MÀN HÌNH (trái / phải)", ""],
-    ["`;  /  '", "Focus màn hình"],
-    ["<  /  >", "Đưa cửa sổ sang"],
-    ["HỆ THỐNG", ""],
-    ["R", "Đổi kích thước (h j k l)"],
-    ["C", "Nạp lại config"],
-    ["W", "Vẽ lại cửa sổ"],
-    ["E", "Thoát GlazeWM"],
-    ["Esc", "Hủy phím chủ"]
+    ["1 - 5", "Workspace on this monitor"],
+    [". then 1 - 5", "Send window to workspace"],
+    ["]  /  [", "Next / previous, same monitor"],
+    ["Tab", "Last workspace"],
+    ["MONITOR (left / right)", ""],
+    ["`;  /  '", "Focus monitor"],
+    ["<  /  >", "Send window there"],
+    ["SYSTEM", ""],
+    ["R", "Resize (h j k l)"],
+    ["C", "Reload config"],
+    ["W", "Redraw windows"],
+    ["E", "Exit GlazeWM"],
+    ["Esc", "Cancel prefix"]
 ]
 
 apps := [
-    ["ỨNG DỤNG", ""],
+    ["APPS", ""],
     ["v", "VS Code"],
     ["t", "Terminal"],
     ["f", "Firefox"],
@@ -60,13 +62,13 @@ apps := [
     ["x", "Task Manager"]
 ]
 
-activeWin := WinExist("A")     ; lấy trước khi bảng này nhận focus
+activeWin := WinExist("A")     ; read before this sheet takes focus
 
 g := Gui("-Caption +AlwaysOnTop +ToolWindow +Border", TITLE)
 g.BackColor := "1E1E2E"
 g.MarginX := 28, g.MarginY := 22
 g.SetFont("s15 cFFFFFF w600", "Segoe UI")
-g.Add("Text", "x28 y22 w700", "Phím chủ:  " PREFIX "   (bấm, nhả, rồi bấm phím lệnh)")
+g.Add("Text", "x28 y22 w700", "Prefix:  " PREFIX "   (press, release, then press a key)")
 
 AddColumn(rows, x, keyW := 120) {
     y := 72
@@ -88,11 +90,11 @@ AddColumn(right, 400)
 AddColumn(apps, 785, 45)
 
 g.SetFont("s10 c9399B2 w400", "Segoe UI")
-g.Add("Text", "x28 y500 w900", "Tạm dừng / chạy tiếp GlazeWM: Alt + Shift + P        Chữ hoa: Shift + Caps Lock        Đóng: Esc")
+g.Add("Text", "x28 y500 w900", "Pause / resume GlazeWM: Alt + Shift + P        Capitals: Shift + Caps Lock        Close: Esc")
 
 g.OnEvent("Escape", (*) => ExitApp())
 g.OnEvent("Close", (*) => ExitApp())
-OnMessage(0x0201, (*) => ExitApp())   ; click chuột trái
+OnMessage(0x0201, (*) => ExitApp())   ; left click
 g.Show("AutoSize Hide")
 CenterOn(g.Hwnd, activeWin)
 g.Show("NA")
@@ -100,7 +102,7 @@ WinActivate(g.Hwnd)
 if WinWaitActive(g.Hwnd, , 1)
     SetTimer(() => WinActive(g.Hwnd) ? 0 : ExitApp(), 200)
 
-; Đặt bảng vào giữa màn hình đang chứa cửa sổ hiện hành (không có thì theo chuột).
+; Center the sheet on the monitor of the active window (or of the mouse if there is none).
 CenterOn(hwnd, refWin) {
     try WinGetPos(&x, &y, &w, &h, refWin)
     catch {

@@ -1,14 +1,14 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Off
 #NoTrayIcon
-; Mở / chuyển ứng dụng cho GlazeWM. Cách gọi: apps.ahk <tên>
-;   - Chưa mở            -> mở ứng dụng
-;   - Đang mở            -> chuyển tới cửa sổ dùng gần nhất, kể cả ở workspace khác
-;   - Đang ở ứng dụng đó -> chuyển sang cửa sổ kế tiếp của nó
-; Script chạy xong là thoát và không đăng ký hotkey, nên không tranh phím.
+; Open or switch to an app for GlazeWM. Usage: apps.ahk <name>
+;   - Not running     -> start it
+;   - Running         -> go to its most recent window, even on another workspace
+;   - Already in it   -> go to its next window
+; The script exits when done and registers no hotkeys, so it never competes for keys.
 ;
-; Thêm ứng dụng: thêm một dòng ở đây, rồi gán phím trong config.yaml.
-;   "tên", [lệnh mở, tên tiến trình, tên tiến trình khác...]
+; To add an app: add a line here, then bind a key in config.yaml.
+;   "name", [command, process name, other process names...]
 local_ := EnvGet("LOCALAPPDATA")
 APPS := Map(
     "burp",     [local_ "\Programs\BurpSuite\BurpSuite.exe", "BurpSuite.exe"],
@@ -26,7 +26,7 @@ APPS := Map(
 
 name := A_Args.Length ? A_Args[1] : ""
 if !APPS.Has(name) {
-    MsgBox('Không có ứng dụng "' name '" trong apps.ahk.', "GlazeWM apps", "Icon!")
+    MsgBox('There is no app "' name '" in apps.ahk.', "GlazeWM apps", "Icon!")
     ExitApp
 }
 app := APPS[name]
@@ -35,7 +35,7 @@ wins := AppWindows(app)
 if (wins.Length = 0) {
     try Run(app[1])
     catch
-        MsgBox("Không mở được: " app[1], "GlazeWM apps", "Icon!")
+        MsgBox("Could not open: " app[1], "GlazeWM apps", "Icon!")
     ExitApp
 }
 
@@ -45,16 +45,16 @@ for hwnd in wins
     if (hwnd = active)
         isActive := true
 
-; Chưa ở ứng dụng đó: lấy cửa sổ trên cùng, tức là dùng gần nhất.
-; Đang ở ứng dụng đó: đi vòng theo hwnd, vì thứ tự này không đổi khi focus đổi.
+; Not in the app: take the topmost window, which is the most recent one.
+; Already in it: cycle by hwnd, because that order does not change with focus.
 target := isActive ? NextWindow(wins, active) : wins[1]
 if (target != active)
     WinActivate(target)
 ExitApp
 
-; Các cửa sổ chính của ứng dụng, từ trên xuống dưới.
+; The app's main windows, from top to bottom.
 AppWindows(app) {
-    ; GlazeWM ẩn cửa sổ ở workspace khác bằng cloak, AHK coi đó là cửa sổ ẩn.
+    ; GlazeWM cloaks windows on other workspaces, and AHK treats those as hidden.
     DetectHiddenWindows(true)
     found := []
     for hwnd in WinGetList() {
@@ -63,7 +63,7 @@ AppWindows(app) {
                 continue
             if (WinGetExStyle(hwnd) & 0x80)             ; WS_EX_TOOLWINDOW
                 continue
-            if DllCall("GetWindow", "ptr", hwnd, "uint", 4, "ptr")  ; có cửa sổ cha
+            if DllCall("GetWindow", "ptr", hwnd, "uint", 4, "ptr")  ; has an owner window
                 continue
             if (WinGetTitle(hwnd) = "")
                 continue

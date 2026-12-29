@@ -31,7 +31,7 @@
 ## ✨ Features
 
 - **🗂️ Tiling Window Management** - Automatic window organization with Komorebi
-- **🧩 tmux-style GlazeWM** - `Caps Lock` prefix, separate workspaces per monitor, app switcher and an auto-hiding workspace bar
+- **🧩 tmux-style GlazeWM** - `Caps Lock` prefix, separate workspaces per monitor, app switcher, popup terminal, window finder and an auto-hiding workspace bar
 - **📊 Custom Status Bar** - Beautiful and functional status bar with YASB
 - **🖥️ Enhanced Virtual Desktops** - Advanced virtual desktop management with AutoHotkey
 - **⌨️ Keyboard-Driven Workflow** - Comprehensive keyboard shortcuts for maximum productivity
@@ -46,18 +46,22 @@ The repo holds independent setups. Run only one tiling window manager at a time:
 
 ### 🧩 GlazeWM (tmux style)
 
-Located in `glazewm/`. Made for GlazeWM 3.10.1 on Windows 10, with one or two monitors. In-app text and comments are in Vietnamese.
+Located in `glazewm/`. Made for GlazeWM 3.10.1 on Windows 10, with one or two monitors.
 
 | File | Purpose |
 |------|---------|
 | `config.yaml` | GlazeWM config: `Caps Lock` prefix, key bindings, five workspaces per monitor |
-| `bar.ahk` | Small workspace bar at the top of each monitor. It also handles the number keys, so they need it running |
+| `bar.ahk` | Small workspace bar with a clock at the top of each monitor. It also handles the number keys and loads the three files below, so they need it running |
+| `border.ahk` | Colored border around the active window on Windows 10, where GlazeWM cannot draw its own |
+| `popup.ahk` | Popup terminal, like `tmux popup` |
+| `find.ahk` | Finds a window by name and jumps to it |
 | `apps.ahk` | Opens an app, switches to it, or cycles through its windows |
 | `cheatsheet.ahk` | Shortcut popup, opened with `Caps Lock` then `?` |
 
 - After the prefix, GlazeWM takes one key and leaves prefix mode, so a mistyped letter or number never reaches the app
 - Windows float by default and Windows Terminal tiles; toggle any window with `Caps Lock` then `a`
 - The bar stays hidden until you press the prefix or change workspace
+- The border turns yellow while GlazeWM waits for a key, and hides while a window moves
 
 ### 🪟 Komorebi + YASB Configuration
 
@@ -112,6 +116,7 @@ Located in `multiple-native-desktop/`
 
 - Windows 10 (version 1809+) or Windows 11
 - [GlazeWM](https://github.com/glzr-io/glazewm) - Tiling window manager (for the `glazewm/` setup)
+- [Windows Terminal](https://github.com/microsoft/terminal) - Used by the GlazeWM split and popup terminal keys
 - [Komorebi](https://github.com/LGUG2Z/komorebi) - Tiling window manager (for the `komorebi_yasb/` setup)
 - [YASB](https://github.com/amnweb/yasb) - Status bar
 - [AutoHotkey v2](https://www.autohotkey.com/) - For the GlazeWM scripts and virtual desktop enhancements
@@ -206,10 +211,13 @@ The config expects AutoHotkey in `C:\Program Files\AutoHotkey\v2`. If yours is e
 
 Files live in `~/.glzr/glazewm/`:
 
-- **Prefix key**: replace `caps_lock` in the four places marked `PHÍM CHỦ` in `config.yaml`
+- **Prefix key**: replace `caps_lock` in the four places marked `PREFIX KEY` in `config.yaml`
 - **Apps**: add a line to `APPS` in `apps.ahk`, then bind a key in the `prefix` mode of `config.yaml`
 - **Always tile an app**: add its process under the `set-tiling` rule in `config.yaml`
-- **Bar**: edit the values at the top of `bar.ahk` (`ALWAYS_SHOW`, `HIDE_AFTER`, `CELL`, `FONT`, `TOP`, colors), then restart GlazeWM
+- **Bar**: edit the values at the top of `bar.ahk` (`ALWAYS_SHOW`, `HIDE_AFTER`, `SHOW_CLOCK`, `CELL`, `FONT`, `TOP`, colors), then restart GlazeWM
+- **Border**: edit `BORDER` (thickness, `0` turns it off) and the colors in `border.ahk`, then restart GlazeWM
+- **Popup terminal**: edit its size in `popup.ahk`. It opens your default Windows Terminal profile
+- **Gaps**: edit `gaps` in `config.yaml` (5px by default)
 
 ### Komorebi Settings
 
@@ -256,6 +264,8 @@ Press `Caps Lock`, release it, then press a key. `Shift + Caps Lock` still toggl
 | `h` `j` `k` `l` | Focus left / down / up / right |
 | `Shift + h/j/k/l` | Move window |
 | `%` / `"` | Split left-right / top-bottom with a new terminal |
+| `` ` `` | Show / hide the popup terminal |
+| `/` | Find a window by name |
 | `Space` | Change split direction |
 | `a` | Toggle tiling / floating |
 | `z` / `d` / `q` | Fullscreen / minimize / close |
@@ -361,7 +371,7 @@ Check the [YASB Wiki](https://github.com/amnweb/yasb/wiki) for available widgets
 
 ## 🛠️ Troubleshooting
 
-### GlazeWM number keys not working?
+### GlazeWM number keys, popup terminal or window finder not working?
 - They go through `bar.ahk`. Press `Caps Lock`: if the bar does not appear, exit GlazeWM and start it again
 - Check that AutoHotkey v2 is in the path used by `config.yaml`
 
