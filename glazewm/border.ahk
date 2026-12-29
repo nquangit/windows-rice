@@ -37,6 +37,7 @@ OnWinEvent(hook, event, hwnd, idObject, idChild, thread, time) {
 
 ; Find the active window and watch only that one, not the whole system.
 BorderTrack() {
+    Critical                                 ; two threads placing the border at once would leave it misplaced
     global target, targetHooks, borderKey
     if !edges.Length
         return
@@ -62,6 +63,7 @@ BorderCheck() => DllCall("GetForegroundWindow", "ptr") = target ? BorderMoved() 
 
 ; The window moved: hide the border now, and restart the show timer on every move.
 BorderMoved() {
+    Critical
     global moving, borderKey
     static rc := Buffer(16)
     if !moving {
@@ -89,6 +91,7 @@ HasFrame(hwnd) {
 }
 
 BorderPlace() {
+    Critical
     global borderKey, moving := false
     static rc := Buffer(16), info := Buffer(40)
     show := target && DllCall("IsWindowVisible", "ptr", target) && !DllCall("IsIconic", "ptr", target)

@@ -65,7 +65,8 @@ AppWindows(app) {
                 continue
             if DllCall("GetWindow", "ptr", hwnd, "uint", 4, "ptr")  ; has an owner window
                 continue
-            if (WinGetTitle(hwnd) = "")
+            title := WinGetTitle(hwnd)
+            if (title = "" || title = "glazewm-popup")    ; the popup terminal has its own key
                 continue
             exe := WinGetProcessName(hwnd)
             loop app.Length - 1

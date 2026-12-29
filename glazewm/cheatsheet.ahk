@@ -8,8 +8,9 @@
 TITLE := "glazewm-cheatsheet"
 PREFIX := "Caps Lock"
 
-if WinExist(TITLE) {          ; already open: close it
-    WinClose(TITLE)
+SetTitleMatchMode(3)           ; the exact title, not any window that mentions it
+if WinExist(TITLE " ahk_class AutoHotkeyGUI") {          ; already open: close it
+    WinClose()
     ExitApp
 }
 

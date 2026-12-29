@@ -10,11 +10,11 @@ popupHwnd := 0
 PopupToggle() {
     global popupHwnd
     static busy := false
-    if busy
+    if (busy || !(m := FocusedMonitor()))
         return
     busy := true
     try {
-        if !(popupHwnd && WinExist(popupHwnd))
+        if !(popupHwnd && WinExist("ahk_id " popupHwnd " ahk_class CASCADIA_HOSTING_WINDOW_CLASS"))
             popupHwnd := PopupFind()
         if !popupHwnd {
             Run("wt.exe -w " POPUP_TITLE " nt --title " POPUP_TITLE " --suppressApplicationTitle")
@@ -23,25 +23,23 @@ PopupToggle() {
                 if (popupHwnd := PopupFind())
                     break
             }
+            if !popupHwnd
+                return
+            WinHide(popupHwnd), Sleep(50)    ; show it again below, now with its final title
         } else if (popupHwnd = DllCall("GetForegroundWindow", "ptr")) {
             WinHide(popupHwnd)               ; GlazeWM returns focus to the previous window
             return
-        }
-        if !popupHwnd
-            return
-        ; On a workspace that is not showing, GlazeWM ignores hide/show, so move it.
-        DllCall("dwmapi\DwmGetWindowAttribute", "ptr", popupHwnd, "uint", 14, "uint*", &cloaked := 0, "uint", 4)
-        if (cloaked && (id := ContainerId(monitors, popupHwnd))) {
-            SendText("command --id " id " move --workspace " FocusedWorkspace())
-            Sleep(120)
-            WinActivate(popupHwnd)
+        } else if (DllCall("IsWindowVisible", "ptr", popupHwnd) && (id := ContainerId(monitors, popupHwnd))) {
+            ; Left open somewhere else. GlazeWM ignores hide/show on a workspace that is not
+            ; showing, so tell it to move the window. It runs both commands in order.
+            if (name := FocusedWorkspace())
+                SendText("command --id " id " move --workspace " name)
+            SendText("command focus --container-id " id)
             return
         }
-        ; Hide and show again so GlazeWM moves it to the current workspace.
-        WinHide(popupHwnd)
-        m := FocusedMonitor(), w := Round(m["width"] * POPUP_WIDTH), h := Round(m["height"] * POPUP_HEIGHT)
+        w := Round(m["width"] * POPUP_WIDTH), h := Round(m["height"] * POPUP_HEIGHT)
         WinMove(m["x"] + (m["width"] - w) // 2, m["y"] + (m["height"] - h) // 2, w, h, popupHwnd)
-        Sleep(50)
+        WinSetTitle(POPUP_TITLE, popupHwnd)  ; another tab changes the title, and config.yaml needs it
         WinShow(popupHwnd)
         WinActivate(popupHwnd)
     } catch as e {
@@ -50,20 +48,25 @@ PopupToggle() {
         busy := false
 }
 
-PopupFind() => WinExist(POPUP_TITLE " ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
+PopupFind() {
+    SetTitleMatchMode(3)                     ; the exact title, not any window that mentions it
+    return WinExist(POPUP_TITLE " ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
+}
 
+; 0 while GlazeWM reports no monitor, such as during sleep.
 FocusedMonitor() {
     for m in monitors
         for w in m["children"]
             if w["hasFocus"]
                 return m
-    return monitors[1]
+    return monitors.Length ? monitors[1] : 0
 }
 
 FocusedWorkspace() {
     for w in FocusedMonitor()["children"]
         if w["hasFocus"]
             return w["name"]
+    return ""
 }
 
 ; GlazeWM's id for a window, searched through the whole tree.

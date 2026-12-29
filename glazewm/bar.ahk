@@ -32,7 +32,8 @@ bars := Map()          ; monitor id -> {gui, key}
 monitors := []
 side := "", mode := "", shown := "", visible := false, clock := ""
 sock := -1, rx := Buffer(1 << 22), rxLen := 0
-querying := false, dirty := false
+querying := false, dirty := false, querySeq := 0, querySent := 0, lastRead := 0
+jobs := []             ; key signals waiting for fresh data: {name, need}
 
 DetectHiddenWindows(true)
 Persistent
@@ -56,24 +57,49 @@ Connect()
 ; ---------- Connection to GlazeWM (WebSocket on localhost) ----------
 
 Connect() {
-    global sock, rxLen, querying, dirty
-    loop 20 {
+    global sock, rxLen, querying, dirty, jobs, lastRead
+    loop {
         s := DllCall("ws2_32\socket", "int", 2, "int", 1, "int", 6, "ptr")
         addr := Buffer(16, 0), NumPut("ushort", 2, addr, 0)
         NumPut("ushort", DllCall("ws2_32\htons", "ushort", PORT, "ushort"), addr, 2), NumPut("uint", 0x0100007F, addr, 4)
         if (DllCall("ws2_32\connect", "ptr", s, "ptr", addr, "int", 16) = 0 && Handshake(s)) {
-            sock := s, rxLen := 0, querying := false, dirty := false
+            sock := s, rxLen := 0, querying := false, dirty := false, jobs := [], lastRead := A_TickCount
             SendText("sub --events " EVENTS)
+            SendText("query binding-modes")
             Refresh()
             ; FD_READ | FD_CLOSE -> OnSocket
             DllCall("ws2_32\WSAAsyncSelect", "ptr", s, "ptr", A_ScriptHwnd, "uint", 0x8001, "int", 0x21)
-            SetTimer(ReadSocket, 500)
+            SetTimer(Watch, 500)
             return
         }
         DllCall("ws2_32\closesocket", "ptr", s)
-        Sleep(250)
+        if (A_Index >= 20 && !ProcessExist("glazewm.exe"))
+            ExitApp
+        Sleep(A_Index < 20 ? 250 : 2000)
     }
-    ExitApp          ; GlazeWM is no longer running
+}
+
+; Safety net, twice a second. Every message can get lost somewhere, so nothing here
+; may depend on a single one:
+;   - Windows announces new data only once until it is read, and AHK can drop that.
+;   - GlazeWM keeps 16 events per subscriber. When more pile up, its sending loop
+;     hangs without an error until it sees any "unsub", even for an unknown id.
+;   - The reply to "unsub" also proves that the connection is alive.
+Watch() {
+    static tick := 0
+    global querying
+    ReadSocket()
+    if (sock = -1)
+        return
+    if (A_TickCount - lastRead > 10000)
+        return Reconnect()
+    if (querying && A_TickCount - querySent > 3000)      ; the reply is lost, ask again
+        querying := false, Refresh()
+    if Mod(++tick, 4)
+        return
+    SendText("unsub --id 00000000-0000-0000-0000-000000000000")
+    if (mode != "")                                      ; do not stay yellow if the end was missed
+        SendText("query binding-modes")
 }
 
 Handshake(s) {
@@ -92,6 +118,8 @@ Handshake(s) {
 }
 
 SendText(text) {
+    if (sock = -1)
+        return
     n := StrPut(text, "UTF-8") - 1
     f := Buffer(n + 9, 0)                 ; all-zero mask, so the data stays as is
     NumPut("uchar", 0x81, f, 0)
@@ -100,7 +128,9 @@ SendText(text) {
     else
         NumPut("uchar", 0x80 | 126, f, 1), NumPut("uchar", n >> 8, f, 2), NumPut("uchar", n & 255, f, 3), h := 8
     StrPut(text, f.Ptr + h, n + 1, "UTF-8")
-    DllCall("ws2_32\send", "ptr", sock, "ptr", f, "int", n + h, "int", 0)
+    sent := DllCall("ws2_32\send", "ptr", sock, "ptr", f, "int", n + h, "int", 0)
+    if (sent != n + h && !(sent < 0 && A_LastError = 10035))      ; 10035: busy, not broken
+        Reconnect()
 }
 
 OnSocket(wParam, lParam, *) {
@@ -112,9 +142,7 @@ OnSocket(wParam, lParam, *) {
     ReadSocket()
 }
 
-; Read everything that is waiting. Windows announces new data only once until it is
-; read, and AHK can drop that message, which would leave the bar deaf for good. So a
-; timer also calls this twice a second; with nothing waiting it costs next to nothing.
+; Read everything that is waiting. Safe to call at any time, also while it is running.
 ReadSocket() {
     static busy := false, again := false
     Critical
@@ -135,14 +163,13 @@ ReadSocket() {
 
 ; Handle one chunk of data. Returns false when nothing is waiting.
 ReadChunk() {
-    global rxLen
+    global rxLen, lastRead
     n := DllCall("ws2_32\recv", "ptr", sock, "ptr", rx.Ptr + rxLen, "int", rx.Size - rxLen, "int", 0)
     if (n < 0)
-        return false
+        return A_LastError = 10035 ? false : Reconnect()      ; 10035: nothing waiting
     if (n = 0 || rxLen + n >= rx.Size)
         return Reconnect()
-    rxLen += n
-    pos := 0
+    rxLen += n, pos := 0, lastRead := A_TickCount
     while (rxLen - pos >= 2) {
         op := NumGet(rx, pos, "uchar") & 15, len := NumGet(rx, pos + 1, "uchar") & 127, h := 2
         if (len = 126) {
@@ -159,7 +186,9 @@ ReadChunk() {
         if (rxLen - pos < h + len)
             break
         if (op = 1)
-            OnText(StrGet(rx.Ptr + pos + h, len, "UTF-8"))
+            try OnText(StrGet(rx.Ptr + pos + h, len, "UTF-8"))
+            catch as e                    ; one bad message must not stop the rest
+                OutputDebug("glazewm-bar: " e.Message " (line " e.Line ")")
         else if (op = 8)
             return Reconnect()
         pos += h + len
@@ -173,7 +202,9 @@ ReadChunk() {
 
 Reconnect() {
     global sock
-    SetTimer(ReadSocket, 0)
+    if (sock = -1)
+        return false
+    SetTimer(Watch, 0)
     DllCall("ws2_32\closesocket", "ptr", sock), sock := -1
     SetTimer(Connect, -300)
     return false
@@ -182,68 +213,95 @@ Reconnect() {
 ; ---------- Messages ----------
 
 Refresh() {
-    global querying, dirty
+    global querying, dirty, querySeq, querySent
     if querying
         dirty := true
     else
-        querying := true, dirty := false, SendText("query monitors")
+        querying := true, dirty := false, querySeq++, querySent := A_TickCount, SendText("query monitors")
 }
 
 OnText(text) {
-    global monitors, side, mode, querying, shown
     if InStr(text, '"eventType":"application_exiting"')
         ExitApp
-    if InStr(text, '"eventType":"binding_modes_changed"') {
-        name := RegExMatch(text, '"newBindingModes":\[\{[^\[]*?"name":"([^"]*)"', &m) ? m[1] : ""
-        if RegExMatch(name, "^(go|send)(\d)$", &m) {
-            if (m[1] = "send")
-                SendText("command move --workspace " side m[2])
-            SendText("command focus --workspace " side m[2])
-        } else if (name = "popup" || name = "find")
-            SetTimer(name = "popup" ? PopupToggle : FindOpen, -1)
-        else if (name = "layout")
-            FlipLayout()
-        else if (name != mode) {
-            mode := name
-            BorderColor(mode != "")
-            for mon in monitors
-                Draw(mon)
+    if InStr(text, '"eventType":"binding_modes_changed"')
+        OnMode(FirstName(text, "newBindingModes"))
+    else if InStr(text, '"eventType":') {
+        Refresh()
+        BorderCheck()        ; windows running as admin send no events to border.ahk
+    } else if InStr(text, '"clientMessage":"query binding-modes"')
+        SetMode(FirstName(text, "bindingModes"))
+    else if InStr(text, '"clientMessage":"query monitors"')
+        OnMonitors(text)
+}
+
+FirstName(text, list) => RegExMatch(text, '"' list '":\[\{[^\[]*?"name":"([^"]*)"', &m) ? m[1] : ""
+
+; A mode was turned on or off. Some modes are only signals for a key press.
+OnMode(name) {
+    if !(name ~= "^(go\d|send\d|popup|find|layout)$")
+        return SetMode(name)
+    ; Something changed just before this key: wait for the new state, or a quick
+    ; "other monitor, then 2" would still use the old monitor.
+    if querying
+        jobs.Push({name: name, need: querySeq + dirty})
+    else
+        RunSignal(name)
+}
+
+RunSignal(name) {
+    if (name = "popup" || name = "find")
+        SetTimer(name = "popup" ? PopupToggle : FindOpen, -1)
+    else if (name = "layout")
+        FlipLayout()
+    else {
+        workspace := side SubStr(name, -1)
+        if (SubStr(name, 1, 4) = "send")
+            SendText("command move --workspace " workspace)
+        SendText("command focus --workspace " workspace)
+    }
+}
+
+SetMode(name) {
+    global mode
+    if (name = mode)
+        return
+    mode := name
+    BorderColor(mode != "")
+    Reveal()
+}
+
+OnMonitors(text) {
+    global monitors, side, querying, shown
+    querying := false
+    try {
+        list := ParseJson(text)["data"]["monitors"]
+        seen := Map(), gone := [], now := "", newSide := side
+        for mon in list {
+            seen[mon["id"]] := true
+            for w in mon["children"] {
+                if w["hasFocus"]
+                    newSide := SubStr(w["name"], 1, 1) = "R" ? "R" : ""
+                if w["isDisplayed"]
+                    now .= w["name"] " "
+            }
+        }
+        monitors := list, side := newSide
+        while (jobs.Length && jobs[1].need <= querySeq)
+            RunSignal(jobs.RemoveAt(1).name)
+        for mon in monitors
+            Draw(mon)
+        for id in bars
+            if !seen.Has(id)
+                gone.Push(id)
+        for id in gone
+            bars[id].gui.Destroy(), bars.Delete(id)
+        if (now != shown) {
+            shown := now
             Reveal()
         }
-        return
-    }
-    if InStr(text, '"eventType":') {
-        BorderCheck()        ; windows running as admin send no events to border.ahk
-        return Refresh()
-    }
-    if !InStr(text, '"clientMessage":"query monitors"')
-        return
-    querying := false
-    try list := ParseJson(text)["data"]["monitors"]
-    catch
-        return
-    monitors := list, seen := Map(), gone := [], now := ""
-    for mon in monitors {
-        seen[mon["id"]] := true
-        for w in mon["children"] {
-            if w["hasFocus"]
-                side := SubStr(w["name"], 1, 1) = "R" ? "R" : ""
-            if w["isDisplayed"]
-                now .= w["name"] " "
-        }
-        Draw(mon)
-    }
-    for id in bars
-        if !seen.Has(id)
-            gone.Push(id)
-    for id in gone
-        bars[id].gui.Destroy(), bars.Delete(id)
-    if (now != shown) {
-        shown := now
-        Reveal()
-    }
-    if dirty
-        Refresh()
+    } finally
+        if dirty
+            Refresh()
 }
 
 ; Switch the current workspace between columns and rows. GlazeWM can only do this
@@ -300,7 +358,6 @@ Draw(m) {
     DllCall("SetWindowPos", "ptr", b.gui.Hwnd, "ptr", -1, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x13)
     if (b.key = key)
         return
-    b.key := key
     accent := !active ? C_GRAY : mode = "" ? C_BLUE : C_YELLOW
 
     boxW := list.Length * CELL + PAD * 2 + (clock != "" ? CLOCK_WIDTH + 8 : 0), boxH := CELL + PAD * 2
@@ -338,8 +395,9 @@ Draw(m) {
 
     at := Buffer(8), NumPut("int", m["x"] + (m["width"] - width) // 2, "int", m["y"] + TOP - SHADOW, at)
     size := Buffer(8), NumPut("int", width, "int", height, size)
-    DllCall("UpdateLayeredWindow", "ptr", b.gui.Hwnd, "ptr", 0, "ptr", at, "ptr", size, "ptr", dc
+    done := DllCall("UpdateLayeredWindow", "ptr", b.gui.Hwnd, "ptr", 0, "ptr", at, "ptr", size, "ptr", dc
         , "int64*", 0, "uint", 0, "uint*", 0x01FF0000, "uint", 2)
+    b.key := done ? key : ""                ; it fails while the screen is off or locked: draw again next time
     DllCall("gdiplus\GdipDeleteGraphics", "ptr", gfx)
     DllCall("SelectObject", "ptr", dc, "ptr", old), DllCall("DeleteObject", "ptr", bmp), DllCall("DeleteDC", "ptr", dc)
 }

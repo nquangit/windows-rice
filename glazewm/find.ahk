@@ -17,8 +17,9 @@ FindOpen() {
     global findGui, findEdit, findCells, findAll
     if findGui
         return FindClose()
+    if !(m := FocusedMonitor())
+        return
     findAll := FindWindows()
-    m := FocusedMonitor()
     findGui := Gui("-Caption +AlwaysOnTop +ToolWindow -DPIScale", "glazewm-find")
     findGui.BackColor := "1E1E2E", findGui.MarginX := 0, findGui.MarginY := 0
     height := 62 + FIND_ROWS * FIND_ROW + 10

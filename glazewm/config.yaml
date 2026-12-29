@@ -170,7 +170,9 @@ workspaces:
 window_rules:
   # Terminal always tiles, like tmux panes, even though initial_state is
   # 'floating'. Add other apps here to make them tile too.
+  # Only when a window opens: later title changes must not tile the popup terminal.
   - commands: ['set-tiling']
+    'on': ['manage']
     match:
       - window_process: { equals: 'WindowsTerminal' }
         window_title: { not_equals: 'glazewm-popup' }
