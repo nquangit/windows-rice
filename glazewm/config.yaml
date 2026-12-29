@@ -48,14 +48,14 @@ gaps:
   scale_with_dpi: true
 
   # Gap between adjacent windows.
-  inner_gap: '5px'
+  inner_gap: '8px'
 
   # Gap between windows and the screen edge.
   outer_gap:
-    top: '5px'
-    right: '5px'
-    bottom: '5px'
-    left: '5px'
+    top: '8px'
+    right: '8px'
+    bottom: '8px'
+    left: '8px'
 
 window_effects:
   # Visual effects to apply to the focused window.
@@ -255,9 +255,12 @@ binding_modes:
       # /  : find a window by name.
       - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name find', 'wm-disable-binding-mode --name find']
         bindings: ['oem_question', 'ctrl+oem_question']
-      # Change the split direction for the next window.
-      - commands: ['wm-disable-binding-mode --name prefix', 'toggle-tiling-direction']
+      # Switch the whole workspace between columns and rows, like tmux next-layout. Mode 'layout' is a signal for bar.ahk.
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name layout', 'wm-disable-binding-mode --name layout']
         bindings: ['space']
+      # Change the split direction for the next window only.
+      - commands: ['wm-disable-binding-mode --name prefix', 'toggle-tiling-direction']
+        bindings: ['shift+space', 'ctrl+shift+space']
       # Toggle tiling for the focused window.
       - commands: ['wm-disable-binding-mode --name prefix', 'toggle-tiling']
         bindings: ['a', 'ctrl+a']
@@ -360,17 +363,16 @@ binding_modes:
           'shift+m', 'shift+n', 'shift+o', 'shift+q', 'shift+s', 'shift+t', 'shift+u', 'shift+v',
           'shift+y', 'shift+z', 'shift+0', 'shift+1', 'shift+2', 'shift+3', 'shift+4', 'shift+6',
           'shift+7', 'shift+8', 'shift+9', 'shift+oem_semicolon', 'shift+oem_tilde', 'shift+oem_open_brackets', 'shift+oem_close_brackets', 'shift+oem_pipe',
-          'shift+oem_plus', 'shift+oem_minus', 'shift+space', 'shift+enter', 'shift+tab', 'shift+backspace', 'shift+delete', 'shift+insert',
-          'shift+home', 'shift+end', 'shift+page_up', 'shift+page_down', 'shift+escape', 'shift+caps_lock', 'shift+f1', 'shift+f2',
-          'shift+f3', 'shift+f4', 'shift+f5', 'shift+f6', 'shift+f7', 'shift+f8', 'shift+f9', 'shift+f10',
-          'shift+f11', 'shift+f12', 'ctrl+shift+a', 'ctrl+shift+b', 'ctrl+shift+d', 'ctrl+shift+f', 'ctrl+shift+g', 'ctrl+shift+i',
-          'ctrl+shift+m', 'ctrl+shift+n', 'ctrl+shift+o', 'ctrl+shift+q', 'ctrl+shift+s', 'ctrl+shift+t', 'ctrl+shift+u', 'ctrl+shift+v',
-          'ctrl+shift+y', 'ctrl+shift+z', 'ctrl+shift+0', 'ctrl+shift+1', 'ctrl+shift+2', 'ctrl+shift+3', 'ctrl+shift+4', 'ctrl+shift+6',
-          'ctrl+shift+7', 'ctrl+shift+8', 'ctrl+shift+9', 'ctrl+shift+oem_semicolon', 'ctrl+shift+oem_tilde', 'ctrl+shift+oem_open_brackets', 'ctrl+shift+oem_close_brackets', 'ctrl+shift+oem_pipe',
-          'ctrl+shift+oem_plus', 'ctrl+shift+oem_minus', 'ctrl+shift+space', 'ctrl+shift+enter', 'ctrl+shift+tab', 'ctrl+shift+backspace', 'ctrl+shift+delete', 'ctrl+shift+insert',
-          'ctrl+shift+home', 'ctrl+shift+end', 'ctrl+shift+page_up', 'ctrl+shift+page_down', 'ctrl+shift+caps_lock', 'ctrl+shift+f1', 'ctrl+shift+f2', 'ctrl+shift+f3',
-          'ctrl+shift+f4', 'ctrl+shift+f5', 'ctrl+shift+f6', 'ctrl+shift+f7', 'ctrl+shift+f8', 'ctrl+shift+f9', 'ctrl+shift+f10', 'ctrl+shift+f11',
-          'ctrl+shift+f12',
+          'shift+oem_plus', 'shift+oem_minus', 'shift+enter', 'shift+tab', 'shift+backspace', 'shift+delete', 'shift+insert', 'shift+home',
+          'shift+end', 'shift+page_up', 'shift+page_down', 'shift+escape', 'shift+caps_lock', 'shift+f1', 'shift+f2', 'shift+f3',
+          'shift+f4', 'shift+f5', 'shift+f6', 'shift+f7', 'shift+f8', 'shift+f9', 'shift+f10', 'shift+f11',
+          'shift+f12', 'ctrl+shift+a', 'ctrl+shift+b', 'ctrl+shift+d', 'ctrl+shift+f', 'ctrl+shift+g', 'ctrl+shift+i', 'ctrl+shift+m',
+          'ctrl+shift+n', 'ctrl+shift+o', 'ctrl+shift+q', 'ctrl+shift+s', 'ctrl+shift+t', 'ctrl+shift+u', 'ctrl+shift+v', 'ctrl+shift+y',
+          'ctrl+shift+z', 'ctrl+shift+0', 'ctrl+shift+1', 'ctrl+shift+2', 'ctrl+shift+3', 'ctrl+shift+4', 'ctrl+shift+6', 'ctrl+shift+7',
+          'ctrl+shift+8', 'ctrl+shift+9', 'ctrl+shift+oem_semicolon', 'ctrl+shift+oem_tilde', 'ctrl+shift+oem_open_brackets', 'ctrl+shift+oem_close_brackets', 'ctrl+shift+oem_pipe', 'ctrl+shift+oem_plus',
+          'ctrl+shift+oem_minus', 'ctrl+shift+enter', 'ctrl+shift+tab', 'ctrl+shift+backspace', 'ctrl+shift+delete', 'ctrl+shift+insert', 'ctrl+shift+home', 'ctrl+shift+end',
+          'ctrl+shift+page_up', 'ctrl+shift+page_down', 'ctrl+shift+caps_lock', 'ctrl+shift+f1', 'ctrl+shift+f2', 'ctrl+shift+f3', 'ctrl+shift+f4', 'ctrl+shift+f5',
+          'ctrl+shift+f6', 'ctrl+shift+f7', 'ctrl+shift+f8', 'ctrl+shift+f9', 'ctrl+shift+f10', 'ctrl+shift+f11', 'ctrl+shift+f12',
         ]
 
   # Prefix + . then 1-5: send the window to that workspace and follow it.
@@ -485,10 +487,12 @@ binding_modes:
           'ctrl+shift+f11', 'ctrl+shift+f12',
         ]
 
-  # Empty modes, only signals for bar.ahk: number keys, popup terminal, window finder.
+  # Empty modes, only signals for bar.ahk: number keys, popup terminal, window finder, layout.
   - name: 'popup'
     keybindings: []
   - name: 'find'
+    keybindings: []
+  - name: 'layout'
     keybindings: []
   - name: 'go1'
     keybindings: []

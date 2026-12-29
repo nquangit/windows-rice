@@ -217,7 +217,7 @@ Files live in `~/.glzr/glazewm/`:
 - **Bar**: edit the values at the top of `bar.ahk` (`ALWAYS_SHOW`, `HIDE_AFTER`, `SHOW_CLOCK`, `CELL`, `FONT`, `TOP`, colors), then restart GlazeWM
 - **Border**: edit `BORDER` (thickness, `0` turns it off) and the colors in `border.ahk`, then restart GlazeWM
 - **Popup terminal**: edit its size in `popup.ahk`. It opens your default Windows Terminal profile
-- **Gaps**: edit `gaps` in `config.yaml` (5px by default)
+- **Gaps**: edit `gaps` in `config.yaml` (8px by default)
 
 ### Komorebi Settings
 
@@ -266,7 +266,8 @@ Press `Caps Lock`, release it, then press a key. `Shift + Caps Lock` still toggl
 | `%` / `"` | Split left-right / top-bottom with a new terminal |
 | `` ` `` | Show / hide the popup terminal |
 | `/` | Find a window by name |
-| `Space` | Change split direction |
+| `Space` | Switch the workspace between columns and rows |
+| `Shift + Space` | Change the split direction for the next window |
 | `a` | Toggle tiling / floating |
 | `z` / `d` / `q` | Fullscreen / minimize / close |
 | `Shift + R` | Resize with `h` `j` `k` `l`, `Esc` to finish |
@@ -371,7 +372,7 @@ Check the [YASB Wiki](https://github.com/amnweb/yasb/wiki) for available widgets
 
 ## 🛠️ Troubleshooting
 
-### GlazeWM number keys, popup terminal or window finder not working?
+### GlazeWM number keys, layout switch, popup terminal or window finder not working?
 - They go through `bar.ahk`. Press `Caps Lock`: if the bar does not appear, exit GlazeWM and start it again
 - Check that AutoHotkey v2 is in the path used by `config.yaml`
 

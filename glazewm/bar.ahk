@@ -171,6 +171,8 @@ OnText(text) {
             SendText("command focus --workspace " side m[2])
         } else if (name = "popup" || name = "find")
             SetTimer(name = "popup" ? PopupToggle : FindOpen, -1)
+        else if (name = "layout")
+            FlipLayout()
         else if (name != mode) {
             mode := name
             BorderColor(mode != "")
@@ -212,6 +214,15 @@ OnText(text) {
     }
     if dirty
         Refresh()
+}
+
+; Switch the current workspace between columns and rows. GlazeWM can only do this
+; when given the workspace id, and it does not redraw by itself.
+FlipLayout() {
+    for mon in monitors
+        for w in mon["children"]
+            if w["hasFocus"]
+                SendText("command --id " w["id"] " toggle-tiling-direction"), SendText("command wm-redraw")
 }
 
 ; Show the bar. It stays while a key is awaited, otherwise a timer hides it.
