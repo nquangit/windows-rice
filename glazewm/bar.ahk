@@ -46,7 +46,7 @@ DllCall("gdiplus\GdipCreateFont", "ptr", family, "float", FONT, "int", 1, "int",
 DllCall("gdiplus\GdipCreateStringFormat", "int", 0x1000, "int", 0, "ptr*", &hFormat := 0)
 DllCall("gdiplus\GdipSetStringFormatAlign", "ptr", hFormat, "int", 1)
 DllCall("gdiplus\GdipSetStringFormatLineAlign", "ptr", hFormat, "int", 1)
-OnMessage(0x8001, OnSocket)
+OnMessage(0x8001, OnSocket, 5)
 #Include border.ahk
 #Include popup.ahk
 #Include find.ahk
@@ -67,6 +67,7 @@ Connect() {
             Refresh()
             ; FD_READ | FD_CLOSE -> OnSocket
             DllCall("ws2_32\WSAAsyncSelect", "ptr", s, "ptr", A_ScriptHwnd, "uint", 0x8001, "int", 0x21)
+            SetTimer(ReadSocket, 500)
             return
         }
         DllCall("ws2_32\closesocket", "ptr", s)
@@ -103,17 +104,43 @@ SendText(text) {
 }
 
 OnSocket(wParam, lParam, *) {
-    global rxLen
     Critical
     if (wParam != sock)
         return
     if ((lParam & 0xFFFF) = 0x20)         ; FD_CLOSE
         return Reconnect()
+    ReadSocket()
+}
+
+; Read everything that is waiting. Windows announces new data only once until it is
+; read, and AHK can drop that message, which would leave the bar deaf for good. So a
+; timer also calls this twice a second; with nothing waiting it costs next to nothing.
+ReadSocket() {
+    static busy := false, again := false
+    Critical
+    if busy {
+        again := true
+        return
+    }
+    busy := true
+    try {
+        loop {
+            again := false
+            while (sock != -1 && ReadChunk())
+                continue
+        } until !again
+    } finally
+        busy := false
+}
+
+; Handle one chunk of data. Returns false when nothing is waiting.
+ReadChunk() {
+    global rxLen
     n := DllCall("ws2_32\recv", "ptr", sock, "ptr", rx.Ptr + rxLen, "int", rx.Size - rxLen, "int", 0)
+    if (n < 0)
+        return false
     if (n = 0 || rxLen + n >= rx.Size)
         return Reconnect()
-    if (n < 0)
-        return
     rxLen += n
     pos := 0
     while (rxLen - pos >= 2) {
@@ -141,12 +168,15 @@ OnSocket(wParam, lParam, *) {
         DllCall("RtlMoveMemory", "ptr", rx, "ptr", rx.Ptr + pos, "uptr", rxLen - pos)
         rxLen -= pos
     }
+    return true
 }
 
 Reconnect() {
     global sock
+    SetTimer(ReadSocket, 0)
     DllCall("ws2_32\closesocket", "ptr", sock), sock := -1
     SetTimer(Connect, -300)
+    return false
 }
 
 ; ---------- Messages ----------
