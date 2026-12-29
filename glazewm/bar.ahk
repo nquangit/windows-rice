@@ -1,0 +1,352 @@
+﻿#Requires AutoHotkey v2.0
+#SingleInstance Force
+#NoTrayIcon
+; Dải số workspace cho GlazeWM, ở giữa cạnh trên mỗi màn hình.
+;   Nền xanh  : workspace đang dùng      Nền vàng: đã bấm phím chủ, chờ phím lệnh
+;   Nền xám   : workspace đang hiện ở màn hình còn lại
+;   Số sáng, có chấm: có cửa sổ         Số mờ   : trống
+; Bình thường dải số ẩn. Nó hiện khi bấm phím chủ hoặc khi đổi workspace, rồi tự
+; ẩn sau HIDE_AFTER mili giây. Muốn luôn hiện: đặt ALWAYS_SHOW := true.
+; Chuột bấm xuyên qua được. GlazeWM tự chạy file này và nó tự thoát theo GlazeWM.
+;
+; File này cũng xử lý phím số. Mỗi màn hình có bộ 1-5 riêng (trái: 1-5, phải:
+; R1-R5) mà GlazeWM không có lệnh "số N ở màn hình này". Nên khi bấm số,
+; config.yaml bật rồi tắt ngay mode rỗng "goN" / "sendN" làm tín hiệu, và file này
+; gửi lại lệnh với đúng tên workspace. Dải số tắt thì phím số cũng không chạy.
+
+TITLE := "glazewm-bar"
+PORT := 6123
+ALWAYS_SHOW := false, HIDE_AFTER := 1200
+; Kích thước (pixel): ô số, khoảng đệm, viền bóng, cách mép trên, cỡ chữ.
+CELL := 24, PAD := 3, SHADOW := 6, TOP := 4, FONT := 12
+; Màu ARGB.
+C_BG := 0xF21E1E2E, C_BLUE := 0xFF8DBCFF, C_YELLOW := 0xFFF9E2AF, C_GRAY := 0xFF585B70
+C_DARK := 0xFF11111B, C_TEXT := 0xFFF5F5F5, C_DIM := 0xFF7F849C
+EVENTS := "focus_changed focused_container_moved window_managed window_unmanaged "
+    . "workspace_activated workspace_deactivated workspace_updated monitor_added "
+    . "monitor_updated monitor_removed binding_modes_changed application_exiting"
+
+bars := Map()          ; id màn hình -> {gui, key}
+monitors := []
+side := "", mode := "", shown := "", visible := false
+sock := -1, rx := Buffer(1 << 22), rxLen := 0
+querying := false, dirty := false
+
+DetectHiddenWindows(true)
+Persistent
+DllCall("LoadLibrary", "str", "ws2_32")
+DllCall("ws2_32\WSAStartup", "ushort", 0x202, "ptr", Buffer(408))
+DllCall("LoadLibrary", "str", "gdiplus")
+gsi := Buffer(24, 0), NumPut("uint", 1, gsi, 0)
+DllCall("gdiplus\GdiplusStartup", "ptr*", &gdipToken := 0, "ptr", gsi, "ptr", 0)
+DllCall("gdiplus\GdipCreateFontFamilyFromName", "wstr", "Segoe UI", "ptr", 0, "ptr*", &family := 0)
+DllCall("gdiplus\GdipCreateFont", "ptr", family, "float", FONT, "int", 1, "int", 2, "ptr*", &hFont := 0)
+DllCall("gdiplus\GdipCreateStringFormat", "int", 0x1000, "int", 0, "ptr*", &hFormat := 0)
+DllCall("gdiplus\GdipSetStringFormatAlign", "ptr", hFormat, "int", 1)
+DllCall("gdiplus\GdipSetStringFormatLineAlign", "ptr", hFormat, "int", 1)
+OnMessage(0x8001, OnSocket)
+Connect()
+
+; ---------- Kết nối tới GlazeWM (WebSocket trên localhost) ----------
+
+Connect() {
+    global sock, rxLen, querying, dirty
+    loop 20 {
+        s := DllCall("ws2_32\socket", "int", 2, "int", 1, "int", 6, "ptr")
+        addr := Buffer(16, 0), NumPut("ushort", 2, addr, 0)
+        NumPut("ushort", DllCall("ws2_32\htons", "ushort", PORT, "ushort"), addr, 2), NumPut("uint", 0x0100007F, addr, 4)
+        if (DllCall("ws2_32\connect", "ptr", s, "ptr", addr, "int", 16) = 0 && Handshake(s)) {
+            sock := s, rxLen := 0, querying := false, dirty := false
+            SendText("sub --events " EVENTS)
+            Refresh()
+            ; FD_READ | FD_CLOSE -> OnSocket
+            DllCall("ws2_32\WSAAsyncSelect", "ptr", s, "ptr", A_ScriptHwnd, "uint", 0x8001, "int", 0x21)
+            return
+        }
+        DllCall("ws2_32\closesocket", "ptr", s)
+        Sleep(250)
+    }
+    ExitApp          ; GlazeWM không còn chạy
+}
+
+Handshake(s) {
+    req := "GET / HTTP/1.1`r`nHost: localhost:" PORT "`r`nUpgrade: websocket`r`nConnection: Upgrade`r`n"
+        . "Sec-WebSocket-Key: Z2xhemV3bS1iYXItYWhrIQ==`r`nSec-WebSocket-Version: 13`r`n`r`n"
+    buf := Buffer(StrLen(req)), StrPut(req, buf, buf.Size, "CP0")
+    DllCall("ws2_32\send", "ptr", s, "ptr", buf, "int", buf.Size, "int", 0)
+    DllCall("ws2_32\setsockopt", "ptr", s, "int", 0xFFFF, "int", 0x1006, "uint*", 2000, "int", 4)   ; chờ tối đa 2 giây
+    resp := "", one := Buffer(1)
+    while !InStr(resp, "`r`n`r`n") {      ; từng byte để không nuốt khung dữ liệu đầu tiên
+        if (DllCall("ws2_32\recv", "ptr", s, "ptr", one, "int", 1, "int", 0) != 1)
+            return false
+        resp .= Chr(NumGet(one, 0, "uchar"))
+    }
+    return InStr(resp, " 101 ") > 0
+}
+
+SendText(text) {
+    n := StrPut(text, "UTF-8") - 1
+    f := Buffer(n + 9, 0)                 ; mặt nạ toàn số 0 nên dữ liệu giữ nguyên
+    NumPut("uchar", 0x81, f, 0)
+    if (n < 126)
+        NumPut("uchar", 0x80 | n, f, 1), h := 6
+    else
+        NumPut("uchar", 0x80 | 126, f, 1), NumPut("uchar", n >> 8, f, 2), NumPut("uchar", n & 255, f, 3), h := 8
+    StrPut(text, f.Ptr + h, n + 1, "UTF-8")
+    DllCall("ws2_32\send", "ptr", sock, "ptr", f, "int", n + h, "int", 0)
+}
+
+OnSocket(wParam, lParam, *) {
+    global rxLen
+    Critical
+    if (wParam != sock)
+        return
+    if ((lParam & 0xFFFF) = 0x20)         ; FD_CLOSE
+        return Reconnect()
+    n := DllCall("ws2_32\recv", "ptr", sock, "ptr", rx.Ptr + rxLen, "int", rx.Size - rxLen, "int", 0)
+    if (n = 0 || rxLen + n >= rx.Size)
+        return Reconnect()
+    if (n < 0)
+        return
+    rxLen += n
+    pos := 0
+    while (rxLen - pos >= 2) {
+        op := NumGet(rx, pos, "uchar") & 15, len := NumGet(rx, pos + 1, "uchar") & 127, h := 2
+        if (len = 126) {
+            if (rxLen - pos < 4)
+                break
+            len := NumGet(rx, pos + 2, "uchar") << 8 | NumGet(rx, pos + 3, "uchar"), h := 4
+        } else if (len = 127) {
+            if (rxLen - pos < 10)
+                break
+            len := 0, h := 10
+            loop 8
+                len := len << 8 | NumGet(rx, pos + 1 + A_Index, "uchar")
+        }
+        if (rxLen - pos < h + len)
+            break
+        if (op = 1)
+            OnText(StrGet(rx.Ptr + pos + h, len, "UTF-8"))
+        else if (op = 8)
+            return Reconnect()
+        pos += h + len
+    }
+    if pos {
+        DllCall("RtlMoveMemory", "ptr", rx, "ptr", rx.Ptr + pos, "uptr", rxLen - pos)
+        rxLen -= pos
+    }
+}
+
+Reconnect() {
+    global sock
+    DllCall("ws2_32\closesocket", "ptr", sock), sock := -1
+    SetTimer(Connect, -300)
+}
+
+; ---------- Xử lý tin nhắn ----------
+
+Refresh() {
+    global querying, dirty
+    if querying
+        dirty := true
+    else
+        querying := true, dirty := false, SendText("query monitors")
+}
+
+OnText(text) {
+    global monitors, side, mode, querying, shown
+    if InStr(text, '"eventType":"application_exiting"')
+        ExitApp
+    if InStr(text, '"eventType":"binding_modes_changed"') {
+        name := RegExMatch(text, '"newBindingModes":\[\{[^\[]*?"name":"([^"]*)"', &m) ? m[1] : ""
+        if RegExMatch(name, "^(go|send)(\d)$", &m) {
+            if (m[1] = "send")
+                SendText("command move --workspace " side m[2])
+            SendText("command focus --workspace " side m[2])
+        } else if (name != mode) {
+            mode := name
+            for mon in monitors
+                Draw(mon)
+            Reveal()
+        }
+        return
+    }
+    if InStr(text, '"eventType":')
+        return Refresh()
+    if !InStr(text, '"clientMessage":"query monitors"')
+        return
+    querying := false
+    try list := ParseJson(text)["data"]["monitors"]
+    catch
+        return
+    monitors := list, seen := Map(), gone := [], now := ""
+    for mon in monitors {
+        seen[mon["id"]] := true
+        for w in mon["children"] {
+            if w["hasFocus"]
+                side := SubStr(w["name"], 1, 1) = "R" ? "R" : ""
+            if w["isDisplayed"]
+                now .= w["name"] " "
+        }
+        Draw(mon)
+    }
+    for id in bars
+        if !seen.Has(id)
+            gone.Push(id)
+    for id in gone
+        bars[id].gui.Destroy(), bars.Delete(id)
+    if (now != shown) {
+        shown := now
+        Reveal()
+    }
+    if dirty
+        Refresh()
+}
+
+; Hiện dải số. Đang chờ phím lệnh thì giữ nguyên, không thì hẹn giờ ẩn.
+Reveal() {
+    global visible := true
+    for id, b in bars
+        DllCall("ShowWindow", "ptr", b.gui.Hwnd, "int", 4)      ; hiện, không lấy focus
+    SetTimer(Conceal, (mode != "" || ALWAYS_SHOW) ? 0 : -HIDE_AFTER)
+}
+
+Conceal() {
+    global visible := false
+    for id, b in bars
+        DllCall("ShowWindow", "ptr", b.gui.Hwnd, "int", 0)
+}
+
+; ---------- Vẽ ----------
+
+; Workspace màn hình phải tên là R1-R5 nhưng hiện là 1-5 (display_name).
+Label(w) => w["displayName"] != "" ? w["displayName"] : w["name"]
+
+Draw(m) {
+    global bars
+    id := m["id"], list := m["children"], active := false
+    key := mode "," m["x"] "," m["y"] "," m["width"]
+    for w in list {
+        key .= "|" Label(w) w["hasFocus"] w["isDisplayed"] (w["children"].Length > 0)
+        if w["hasFocus"]
+            active := true
+    }
+    if !bars.Has(id) {
+        ; E0x80000: vẽ có độ trong suốt, E0x20: chuột xuyên qua, E0x08000000: không nhận focus.
+        g := Gui("-Caption +AlwaysOnTop +ToolWindow -DPIScale +E0x80000 +E0x20 +E0x08000000", TITLE)
+        g.Show("Hide w10 h10")
+        bars[id] := {gui: g, key: ""}
+        if visible
+            DllCall("ShowWindow", "ptr", g.Hwnd, "int", 4)
+    }
+    b := bars[id]
+    DllCall("SetWindowPos", "ptr", b.gui.Hwnd, "ptr", -1, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x13)
+    if (b.key = key)
+        return
+    b.key := key
+    accent := !active ? C_GRAY : mode = "" ? C_BLUE : C_YELLOW
+
+    boxW := list.Length * CELL + PAD * 2, boxH := CELL + PAD * 2
+    width := boxW + SHADOW * 2, height := boxH + SHADOW * 2
+    bi := Buffer(40, 0), NumPut("uint", 40, "int", width, "int", -height, "ushort", 1, "ushort", 32, bi)
+    dc := DllCall("CreateCompatibleDC", "ptr", 0, "ptr")
+    bmp := DllCall("CreateDIBSection", "ptr", dc, "ptr", bi, "uint", 0, "ptr*", &bits := 0, "ptr", 0, "uint", 0, "ptr")
+    old := DllCall("SelectObject", "ptr", dc, "ptr", bmp, "ptr")
+    DllCall("gdiplus\GdipCreateFromHDC", "ptr", dc, "ptr*", &gfx := 0)
+    DllCall("gdiplus\GdipSetSmoothingMode", "ptr", gfx, "int", 4)
+    DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", gfx, "int", 4)
+
+    loop SHADOW {          ; bóng: nhiều lớp mờ chồng lên nhau
+        d := SHADOW - A_Index
+        Box(gfx, SHADOW - d, SHADOW - d + 2, boxW + d * 2, boxH + d * 2 - 2, 8 + d, 0x10000000)
+    }
+    Box(gfx, SHADOW + 1, SHADOW + 1, boxW - 2, boxH - 2, 8, C_BG, accent, 1.5)
+
+    for w in list {
+        x := SHADOW + PAD + (A_Index - 1) * CELL, y := SHADOW + PAD
+        used := w["children"].Length > 0, color := used ? C_TEXT : C_DIM
+        if w["hasFocus"]
+            Box(gfx, x + 1, y + 1, CELL - 2, CELL - 2, 5, accent), color := C_DARK
+        else if w["isDisplayed"]
+            Box(gfx, x + 1, y + 1, CELL - 2, CELL - 2, 5, C_GRAY), color := C_TEXT
+        DllCall("gdiplus\GdipCreateSolidFill", "uint", color, "ptr*", &brush := 0)
+        rc := Buffer(16), NumPut("float", x, "float", y - (used ? 2 : 0), "float", CELL, "float", CELL, rc)
+        DllCall("gdiplus\GdipDrawString", "ptr", gfx, "wstr", Label(w), "int", -1, "ptr", hFont, "ptr", rc, "ptr", hFormat, "ptr", brush)
+        if used
+            DllCall("gdiplus\GdipFillEllipse", "ptr", gfx, "ptr", brush, "float", x + CELL / 2 - 1.5, "float", y + CELL - 6, "float", 3, "float", 3)
+        DllCall("gdiplus\GdipDeleteBrush", "ptr", brush)
+    }
+
+    at := Buffer(8), NumPut("int", m["x"] + (m["width"] - width) // 2, "int", m["y"] + TOP - SHADOW, at)
+    size := Buffer(8), NumPut("int", width, "int", height, size)
+    DllCall("UpdateLayeredWindow", "ptr", b.gui.Hwnd, "ptr", 0, "ptr", at, "ptr", size, "ptr", dc
+        , "int64*", 0, "uint", 0, "uint*", 0x01FF0000, "uint", 2)
+    DllCall("gdiplus\GdipDeleteGraphics", "ptr", gfx)
+    DllCall("SelectObject", "ptr", dc, "ptr", old), DllCall("DeleteObject", "ptr", bmp), DllCall("DeleteDC", "ptr", dc)
+}
+
+; Hình chữ nhật bo góc: tô nền, và vẽ viền nếu có.
+Box(gfx, x, y, w, h, radius, fill, border := 0, thick := 0) {
+    d := radius * 2
+    DllCall("gdiplus\GdipCreatePath", "int", 0, "ptr*", &path := 0)
+    for a in [[x, y, 180], [x + w - d, y, 270], [x + w - d, y + h - d, 0], [x, y + h - d, 90]]
+        DllCall("gdiplus\GdipAddPathArc", "ptr", path, "float", a[1], "float", a[2], "float", d, "float", d, "float", a[3], "float", 90)
+    DllCall("gdiplus\GdipClosePathFigure", "ptr", path)
+    DllCall("gdiplus\GdipCreateSolidFill", "uint", fill, "ptr*", &brush := 0)
+    DllCall("gdiplus\GdipFillPath", "ptr", gfx, "ptr", brush, "ptr", path)
+    DllCall("gdiplus\GdipDeleteBrush", "ptr", brush)
+    if border {
+        DllCall("gdiplus\GdipCreatePen1", "uint", border, "float", thick, "int", 2, "ptr*", &pen := 0)
+        DllCall("gdiplus\GdipDrawPath", "ptr", gfx, "ptr", pen, "ptr", path)
+        DllCall("gdiplus\GdipDeletePen", "ptr", pen)
+    }
+    DllCall("gdiplus\GdipDeletePath", "ptr", path)
+}
+
+; Bộ đọc JSON tối giản: đối tượng -> Map, mảng -> Array.
+ParseJson(s) {
+    pos := 1
+    return Value()
+
+    Skip() {
+        while InStr(" `t`r`n", c := SubStr(s, pos, 1)) && c != ""
+            pos++
+    }
+    Value() {
+        Skip()
+        c := SubStr(s, pos, 1)
+        if (c = "{") {
+            o := Map(), pos++, Skip()
+            if (SubStr(s, pos, 1) = "}")
+                return (pos++, o)
+            loop {
+                Skip(), k := Str(), Skip(), pos++      ; dấu :
+                o[k] := Value(), Skip()
+                if (SubStr(s, pos++, 1) != ",")
+                    return o
+            }
+        }
+        if (c = "[") {
+            a := [], pos++, Skip()
+            if (SubStr(s, pos, 1) = "]")
+                return (pos++, a)
+            loop {
+                a.Push(Value()), Skip()
+                if (SubStr(s, pos++, 1) != ",")
+                    return a
+            }
+        }
+        if (c = '"')
+            return Str()
+        if !RegExMatch(s, "A)(?:true|false|null|-?[\d.eE+-]+)", &m, pos)
+            throw Error("JSON")
+        pos += m.Len
+        return m[0] = "true" ? 1 : m[0] = "false" ? 0 : m[0] = "null" ? "" : m[0] + 0
+    }
+    Str() {
+        if !RegExMatch(s, 'As)"((?:[^"\\]++|\\.)*+)"', &m, pos)
+            throw Error("JSON")
+        pos += m.Len
+        return m[1]      ; chỉ cần tên và id nên không giải mã ký tự thoát
+    }
+}

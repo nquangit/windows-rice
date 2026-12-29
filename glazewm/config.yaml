@@ -1,0 +1,512 @@
+general:
+  # Commands to run when the WM has started. This is useful for running a
+  # script or launching another application.
+  # Example: The below command launches Zebar.
+  # startup_commands: ['shell-exec zebar']
+  # bar.ahk: dải số workspace và xử lý phím số 1-5.
+  startup_commands: ['shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\bar.ahk']
+
+  # Commands to run just before the WM is shutdown.
+  # Example: The below command kills Zebar.
+  # shutdown_commands: ['shell-exec taskkill /IM zebar.exe /F']
+  shutdown_commands: []
+
+  # Commands to run after the WM config is reloaded.
+  config_reload_commands: []
+
+  # Whether to automatically focus windows underneath the cursor.
+  focus_follows_cursor: false
+
+  # Whether to switch back and forth between the previously focused
+  # workspace when focusing the current workspace.
+  toggle_workspace_on_refocus: false
+
+  cursor_jump:
+    # Whether to automatically move the cursor on the specified trigger.
+    enabled: true
+
+    # Trigger for cursor jump:
+    # - 'monitor_focus': Jump when focus changes between monitors.
+    # - 'window_focus': Jump when focus changes between windows.
+    trigger: 'monitor_focus'
+
+  # How windows should be hidden when switching workspaces.
+  # - 'cloak': (Windows-only) Recommended option for Windows.
+  # - 'hide': (Windows-only) Legacy option for Windows. Has stability issues with some apps.
+  # - 'place_in_corner': Artifically hides the window by placing it in the corner of the
+  #   monitor. On macOS, this is always used instead of cloak/hide.
+  hide_method: 'cloak'
+
+  # Affects which windows get shown in the native Windows taskbar. Has no
+  # effect if `hide_method: 'hide'`.
+  # - 'true': Show all windows (regardless of workspace).
+  # - 'false': Only show windows from the currently shown workspaces.
+  show_all_in_taskbar: false
+
+gaps:
+  # Whether to scale the gaps with the DPI of the monitor.
+  scale_with_dpi: true
+
+  # Gap between adjacent windows.
+  inner_gap: '10px'
+
+  # Gap between windows and the screen edge.
+  outer_gap:
+    top: '10px'
+    right: '10px'
+    bottom: '10px'
+    left: '10px'
+
+window_effects:
+  # Visual effects to apply to the focused window.
+  focused_window:
+    # Highlight the window with a colored border.
+    # ** Exclusive to Windows 11 due to API limitations.
+    border:
+      enabled: true
+      color: '#8dbcff'
+
+    # Remove the title bar from the window's frame. Note that this can
+    # cause rendering issues for some applications.
+    hide_title_bar:
+      enabled: false
+
+    # Change the corner style of the window's frame.
+    # ** Exclusive to Windows 11 due to API limitations.
+    corner_style:
+      enabled: true
+      # Allowed values: 'square', 'rounded', 'small_rounded'.
+      style: 'small_rounded'
+
+    # Change the transparency of the window.
+    transparency:
+      enabled: false
+      # Can be something like '95%' or '0.95' for slightly transparent windows.
+      # '0' or '0%' is fully transparent (and, by consequence, unfocusable).
+      opacity: '95%'
+
+  # Visual effects to apply to non-focused windows.
+  other_windows:
+    border:
+      enabled: true
+      color: '#a1a1a1'
+    hide_title_bar:
+      enabled: false
+    corner_style:
+      enabled: true
+      style: 'small_rounded'
+    transparency:
+      enabled: false
+      opacity: '0%'
+
+window_behavior:
+  # New windows are created in this state whenever possible.
+  # Allowed values: 'tiling', 'floating'.
+  initial_state: 'floating'
+
+  # Sets the default options for when a new window is created. This also
+  # changes the defaults for when the state change commands, like
+  # `set-floating`, are used without any flags.
+  state_defaults:
+    floating:
+      # Whether to center floating windows by default.
+      centered: true
+
+      # Whether to show floating windows as always on top.
+      shown_on_top: false
+
+    fullscreen:
+      # Maximize the window if possible. If the window doesn't have a
+      # maximize button, then it'll be fullscreen'ed normally instead.
+      maximized: false
+
+      # Whether to show fullscreen windows as always on top.
+      shown_on_top: false
+
+# Mỗi màn hình có bộ 1-5 riêng: trái (0) là 1-5, phải (1) là R1-R5. Tên phải
+# khác nhau nên bên phải thêm chữ R, còn dải số vẫn hiện 1-5.
+workspaces:
+  - name: '1'
+    display_name: '1'
+    bind_to_monitor: 0
+    keep_alive: true
+  - name: '2'
+    display_name: '2'
+    bind_to_monitor: 0
+    keep_alive: true
+  - name: '3'
+    display_name: '3'
+    bind_to_monitor: 0
+    keep_alive: true
+  - name: '4'
+    display_name: '4'
+    bind_to_monitor: 0
+    keep_alive: true
+  - name: '5'
+    display_name: '5'
+    bind_to_monitor: 0
+    keep_alive: true
+  - name: 'R1'
+    display_name: '1'
+    bind_to_monitor: 1
+    keep_alive: true
+  - name: 'R2'
+    display_name: '2'
+    bind_to_monitor: 1
+    keep_alive: true
+  - name: 'R3'
+    display_name: '3'
+    bind_to_monitor: 1
+    keep_alive: true
+  - name: 'R4'
+    display_name: '4'
+    bind_to_monitor: 1
+    keep_alive: true
+  - name: 'R5'
+    display_name: '5'
+    bind_to_monitor: 1
+    keep_alive: true
+
+window_rules:
+  # Terminal luôn được xếp ô (tiling) như pane của tmux, dù initial_state là
+  # 'floating'. Thêm app khác vào đây nếu muốn nó cũng tự xếp ô.
+  - commands: ['set-tiling']
+    match:
+      - window_process: { equals: 'WindowsTerminal' }
+
+  - commands: ['ignore']
+    match:
+      # Bảng tra phím (cheatsheet.ahk).
+      - window_title: { equals: 'glazewm-cheatsheet' }
+      # Chỉ báo workspace (bar.ahk).
+      - window_title: { equals: 'glazewm-bar' }
+
+      # Ignores any Zebar windows.
+      - window_process: { equals: 'zebar' }
+
+      # Ignores picture-in-picture windows for browsers.
+      - window_title: { regex: '[Pp]icture.in.[Pp]icture' }
+        window_class: { regex: 'Chrome_WidgetWin_1|MozillaDialogClass' }
+
+      # Ignore rules for various 3rd-party apps.
+      - window_process: { equals: 'PowerToys' }
+        window_class: { regex: 'HwndWrapper\[PowerToys\.PowerAccent.*?\]' }
+      - window_title: { equals: 'Command Palette' }
+        window_class: { equals: 'WinUIDesktopWin32WindowClass' }
+      - window_process: { equals: 'PowerToys' }
+        window_title: { regex: '.*? - Peek' }
+      - window_process: { equals: 'Lively' }
+        window_class: { regex: 'HwndWrapper' }
+      - window_process: { equals: 'EXCEL' }
+        window_class: { not_regex: 'XLMAIN' }
+      - window_process: { equals: 'WINWORD' }
+        window_class: { not_regex: 'OpusApp' }
+      - window_process: { equals: 'POWERPNT' }
+        window_class: { not_regex: 'PPTFrameClass' }
+
+# Cấu hình kiểu tmux. Bấm phím chủ, nhả ra, rồi bấm phím lệnh.
+# Đổi phím chủ: sửa 'caps_lock' ở bốn chỗ ghi "PHÍM CHỦ" bên dưới.
+# Bảng tra phím: phím chủ rồi ?
+binding_modes:
+  # Mode sau khi bấm phím chủ: nhận đúng MỘT phím rồi tự thoát, như tmux.
+  # 'wm-disable-binding-mode' luôn đứng ĐẦU: đặt sau 'focus --workspace' thì có
+  # lúc không chạy và bị kẹt mode (glazewm issue 1117).
+  - name: 'prefix'
+    keybindings:
+      # PHÍM CHỦ (1/4). Giữ lì phím chủ vẫn ở trong mode.
+      - commands: ['wm-enable-binding-mode --name prefix']
+        bindings: ['caps_lock']
+      # Chuyển focus sang cửa sổ bên cạnh.
+      - commands: ['wm-disable-binding-mode --name prefix', 'focus --direction left']
+        bindings: ['h', 'ctrl+h', 'left', 'ctrl+left']
+      - commands: ['wm-disable-binding-mode --name prefix', 'focus --direction down']
+        bindings: ['j', 'ctrl+j', 'down', 'ctrl+down']
+      - commands: ['wm-disable-binding-mode --name prefix', 'focus --direction up']
+        bindings: ['k', 'ctrl+k', 'up', 'ctrl+up']
+      - commands: ['wm-disable-binding-mode --name prefix', 'focus --direction right']
+        bindings: ['l', 'ctrl+l', 'right', 'ctrl+right']
+      # Dời cửa sổ.
+      - commands: ['wm-disable-binding-mode --name prefix', 'move --direction left']
+        bindings: ['shift+h', 'ctrl+shift+h', 'shift+left', 'ctrl+shift+left']
+      - commands: ['wm-disable-binding-mode --name prefix', 'move --direction down']
+        bindings: ['shift+j', 'ctrl+shift+j', 'shift+down', 'ctrl+shift+down']
+      - commands: ['wm-disable-binding-mode --name prefix', 'move --direction up']
+        bindings: ['shift+k', 'ctrl+shift+k', 'shift+up', 'ctrl+shift+up']
+      - commands: ['wm-disable-binding-mode --name prefix', 'move --direction right']
+        bindings: ['shift+l', 'ctrl+shift+l', 'shift+right', 'ctrl+shift+right']
+      # %  : chia trái/phải, mở terminal mới.
+      - commands: ['wm-disable-binding-mode --name prefix', 'set-tiling-direction horizontal', 'shell-exec wt -w new']
+        bindings: ['shift+5', 'ctrl+shift+5']
+      # "  : chia trên/dưới, mở terminal mới.
+      - commands: ['wm-disable-binding-mode --name prefix', 'set-tiling-direction vertical', 'shell-exec wt -w new']
+        bindings: ['shift+oem_quotes', 'ctrl+shift+oem_quotes']
+      # Mở terminal mới.
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec wt -w new']
+        bindings: ['c', 'ctrl+c', 'enter', 'ctrl+enter']
+      # Đổi hướng chia cho cửa sổ mở tiếp theo.
+      - commands: ['wm-disable-binding-mode --name prefix', 'toggle-tiling-direction']
+        bindings: ['space']
+      # Bật/tắt xếp ô cho cửa sổ đang focus.
+      - commands: ['wm-disable-binding-mode --name prefix', 'toggle-tiling']
+        bindings: ['a', 'ctrl+a']
+      # Zoom toàn màn hình, bấm lại để thu về.
+      - commands: ['wm-disable-binding-mode --name prefix', 'toggle-fullscreen']
+        bindings: ['z', 'ctrl+z']
+      # Đóng cửa sổ.
+      - commands: ['wm-disable-binding-mode --name prefix', 'close']
+        bindings: ['q', 'ctrl+q', 'shift+x', 'ctrl+shift+x']
+      # Thu nhỏ cửa sổ.
+      - commands: ['wm-disable-binding-mode --name prefix', 'toggle-minimized']
+        bindings: ['d', 'ctrl+d']
+      # Xoay focus: tiling -> floating -> fullscreen.
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-cycle-focus']
+        bindings: ['o', 'ctrl+o']
+      # Tới workspace 1-5 của màn hình đang dùng. Bật/tắt mode goN là tín hiệu cho bar.ahk.
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go1', 'wm-disable-binding-mode --name go1']
+        bindings: ['1', 'ctrl+1']
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go2', 'wm-disable-binding-mode --name go2']
+        bindings: ['2', 'ctrl+2']
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go3', 'wm-disable-binding-mode --name go3']
+        bindings: ['3', 'ctrl+3']
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go4', 'wm-disable-binding-mode --name go4']
+        bindings: ['4', 'ctrl+4']
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go5', 'wm-disable-binding-mode --name go5']
+        bindings: ['5', 'ctrl+5']
+      # n ]  [ P  Tab : workspace kế tiếp / trước đó TRÊN CÙNG MÀN HÌNH / vừa dùng.
+      - commands: ['wm-disable-binding-mode --name prefix', 'focus --next-active-workspace-on-monitor']
+        bindings: ['n', 'ctrl+n', 'oem_close_brackets', 'ctrl+oem_close_brackets']
+      - commands: ['wm-disable-binding-mode --name prefix', 'focus --prev-active-workspace-on-monitor']
+        bindings: ['oem_open_brackets', 'ctrl+oem_open_brackets', 'shift+p', 'ctrl+shift+p']
+      - commands: ['wm-disable-binding-mode --name prefix', 'focus --recent-workspace']
+        bindings: ['tab', 'ctrl+tab']
+      # ;  ' : focus màn hình trái/phải. Cần phím riêng vì h/l với cửa sổ floating không qua màn hình khác.
+      - commands: ['wm-disable-binding-mode --name prefix', 'focus --workspace-in-direction left']
+        bindings: ['oem_semicolon', 'ctrl+oem_semicolon']
+      - commands: ['wm-disable-binding-mode --name prefix', 'focus --workspace-in-direction right']
+        bindings: ['oem_quotes', 'ctrl+oem_quotes']
+      # <  > : đưa cửa sổ sang màn hình trái/phải và đi theo.
+      - commands: ['wm-disable-binding-mode --name prefix', 'move --workspace-in-direction left', 'focus --workspace-in-direction left']
+        bindings: ['shift+oem_comma', 'ctrl+shift+oem_comma']
+      - commands: ['wm-disable-binding-mode --name prefix', 'move --workspace-in-direction right', 'focus --workspace-in-direction right']
+        bindings: ['shift+oem_period', 'ctrl+shift+oem_period']
+      # .  : rồi bấm 1-5: gửi cửa sổ sang workspace đó.
+      - commands: ['wm-enable-binding-mode --name move']
+        bindings: ['oem_period', 'ctrl+oem_period']
+      # R  : vào chế độ đổi kích thước.
+      - commands: ['wm-enable-binding-mode --name resize']
+        bindings: ['shift+r', 'ctrl+shift+r']
+      # C  : nạp lại config.
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-reload-config']
+        bindings: ['shift+c', 'ctrl+shift+c']
+      # Vẽ lại mọi cửa sổ khi bị lệch.
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-redraw']
+        bindings: ['shift+w', 'ctrl+shift+w']
+      # Thoát GlazeWM.
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-exit']
+        bindings: ['shift+e', 'ctrl+shift+e']
+      # ?  : bảng tra phím.
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\cheatsheet.ahk']
+        bindings: ['shift+oem_question', 'ctrl+shift+oem_question', 'oem_question', 'ctrl+oem_question']
+      # Mở / chuyển ứng dụng. Danh sách nằm trong apps.ahk.
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk burp']
+        bindings: ['b', 'ctrl+b']
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk code']
+        bindings: ['v', 'ctrl+v']
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk terminal']
+        bindings: ['t', 'ctrl+t']
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk whatsapp']
+        bindings: ['w', 'ctrl+w']
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk rdp']
+        bindings: ['r', 'ctrl+r']
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk firefox']
+        bindings: ['f', 'ctrl+f']
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk teams']
+        bindings: ['m', 'ctrl+m']
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk viber']
+        bindings: ['i', 'ctrl+i']
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk excel']
+        bindings: ['s', 'ctrl+s']
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk keepass']
+        bindings: ['p', 'ctrl+p']
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\apps.ahk taskmgr']
+        bindings: ['x', 'ctrl+x']
+      # Mở File Explorer.
+      - commands: ['wm-disable-binding-mode --name prefix', 'shell-exec explorer.exe']
+        bindings: ['e', 'ctrl+e']
+      # Mọi phím còn lại: chỉ thoát mode, không gõ lọt vào ứng dụng.
+      - commands: ['wm-disable-binding-mode --name prefix']
+        bindings: [
+          'g', 'u', 'y', '0', '6', '7', '8', '9',
+          'oem_tilde', 'oem_pipe', 'oem_plus', 'oem_comma', 'oem_minus', 'backspace', 'delete', 'insert',
+          'home', 'end', 'page_up', 'page_down', 'escape', 'f1', 'f2', 'f3',
+          'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11',
+          'f12', 'ctrl+g', 'ctrl+u', 'ctrl+y', 'ctrl+0', 'ctrl+6', 'ctrl+7', 'ctrl+8',
+          'ctrl+9', 'ctrl+oem_tilde', 'ctrl+oem_pipe', 'ctrl+oem_plus', 'ctrl+oem_comma', 'ctrl+oem_minus', 'ctrl+space', 'ctrl+backspace',
+          'ctrl+delete', 'ctrl+insert', 'ctrl+home', 'ctrl+end', 'ctrl+page_up', 'ctrl+page_down', 'ctrl+escape', 'ctrl+caps_lock',
+          'ctrl+f1', 'ctrl+f2', 'ctrl+f3', 'ctrl+f4', 'ctrl+f5', 'ctrl+f6', 'ctrl+f7', 'ctrl+f8',
+          'ctrl+f9', 'ctrl+f10', 'ctrl+f11', 'ctrl+f12', 'shift+a', 'shift+b', 'shift+d', 'shift+f',
+          'shift+g', 'shift+i', 'shift+m', 'shift+n', 'shift+o', 'shift+q', 'shift+s', 'shift+t',
+          'shift+u', 'shift+v', 'shift+y', 'shift+z', 'shift+0', 'shift+1', 'shift+2', 'shift+3',
+          'shift+4', 'shift+6', 'shift+7', 'shift+8', 'shift+9', 'shift+oem_semicolon', 'shift+oem_tilde', 'shift+oem_open_brackets',
+          'shift+oem_close_brackets', 'shift+oem_pipe', 'shift+oem_plus', 'shift+oem_minus', 'shift+space', 'shift+enter', 'shift+tab', 'shift+backspace',
+          'shift+delete', 'shift+insert', 'shift+home', 'shift+end', 'shift+page_up', 'shift+page_down', 'shift+escape', 'shift+caps_lock',
+          'shift+f1', 'shift+f2', 'shift+f3', 'shift+f4', 'shift+f5', 'shift+f6', 'shift+f7', 'shift+f8',
+          'shift+f9', 'shift+f10', 'shift+f11', 'shift+f12', 'ctrl+shift+a', 'ctrl+shift+b', 'ctrl+shift+d', 'ctrl+shift+f',
+          'ctrl+shift+g', 'ctrl+shift+i', 'ctrl+shift+m', 'ctrl+shift+n', 'ctrl+shift+o', 'ctrl+shift+q', 'ctrl+shift+s', 'ctrl+shift+t',
+          'ctrl+shift+u', 'ctrl+shift+v', 'ctrl+shift+y', 'ctrl+shift+z', 'ctrl+shift+0', 'ctrl+shift+1', 'ctrl+shift+2', 'ctrl+shift+3',
+          'ctrl+shift+4', 'ctrl+shift+6', 'ctrl+shift+7', 'ctrl+shift+8', 'ctrl+shift+9', 'ctrl+shift+oem_semicolon', 'ctrl+shift+oem_tilde', 'ctrl+shift+oem_open_brackets',
+          'ctrl+shift+oem_close_brackets', 'ctrl+shift+oem_pipe', 'ctrl+shift+oem_plus', 'ctrl+shift+oem_minus', 'ctrl+shift+space', 'ctrl+shift+enter', 'ctrl+shift+tab', 'ctrl+shift+backspace',
+          'ctrl+shift+delete', 'ctrl+shift+insert', 'ctrl+shift+home', 'ctrl+shift+end', 'ctrl+shift+page_up', 'ctrl+shift+page_down', 'ctrl+shift+caps_lock', 'ctrl+shift+f1',
+          'ctrl+shift+f2', 'ctrl+shift+f3', 'ctrl+shift+f4', 'ctrl+shift+f5', 'ctrl+shift+f6', 'ctrl+shift+f7', 'ctrl+shift+f8', 'ctrl+shift+f9',
+          'ctrl+shift+f10', 'ctrl+shift+f11', 'ctrl+shift+f12',
+        ]
+
+  # Phím chủ + . rồi 1-5: gửi cửa sổ sang workspace đó và đi theo.
+  - name: 'move'
+    keybindings:
+      # PHÍM CHỦ (2/4). Bắt đầu lệnh mới.
+      - commands: ['wm-enable-binding-mode --name prefix']
+        bindings: ['caps_lock']
+      - commands: ['wm-disable-binding-mode --name move', 'wm-enable-binding-mode --name send1', 'wm-disable-binding-mode --name send1']
+        bindings: ['1', 'ctrl+1']
+      - commands: ['wm-disable-binding-mode --name move', 'wm-enable-binding-mode --name send2', 'wm-disable-binding-mode --name send2']
+        bindings: ['2', 'ctrl+2']
+      - commands: ['wm-disable-binding-mode --name move', 'wm-enable-binding-mode --name send3', 'wm-disable-binding-mode --name send3']
+        bindings: ['3', 'ctrl+3']
+      - commands: ['wm-disable-binding-mode --name move', 'wm-enable-binding-mode --name send4', 'wm-disable-binding-mode --name send4']
+        bindings: ['4', 'ctrl+4']
+      - commands: ['wm-disable-binding-mode --name move', 'wm-enable-binding-mode --name send5', 'wm-disable-binding-mode --name send5']
+        bindings: ['5', 'ctrl+5']
+      # Mọi phím còn lại: chỉ thoát mode, không gõ lọt vào ứng dụng.
+      - commands: ['wm-disable-binding-mode --name move']
+        bindings: [
+          'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h',
+          'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p',
+          'q', 'r', 's', 't', 'u', 'v', 'w', 'x',
+          'y', 'z', '0', '6', '7', '8', '9', 'oem_semicolon',
+          'oem_question', 'oem_tilde', 'oem_open_brackets', 'oem_close_brackets', 'oem_pipe', 'oem_quotes', 'oem_plus', 'oem_comma',
+          'oem_minus', 'oem_period', 'space', 'enter', 'tab', 'backspace', 'delete', 'insert',
+          'home', 'end', 'page_up', 'page_down', 'left', 'right', 'up', 'down',
+          'escape', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7',
+          'f8', 'f9', 'f10', 'f11', 'f12', 'ctrl+a', 'ctrl+b', 'ctrl+c',
+          'ctrl+d', 'ctrl+e', 'ctrl+f', 'ctrl+g', 'ctrl+h', 'ctrl+i', 'ctrl+j', 'ctrl+k',
+          'ctrl+l', 'ctrl+m', 'ctrl+n', 'ctrl+o', 'ctrl+p', 'ctrl+q', 'ctrl+r', 'ctrl+s',
+          'ctrl+t', 'ctrl+u', 'ctrl+v', 'ctrl+w', 'ctrl+x', 'ctrl+y', 'ctrl+z', 'ctrl+0',
+          'ctrl+6', 'ctrl+7', 'ctrl+8', 'ctrl+9', 'ctrl+oem_semicolon', 'ctrl+oem_question', 'ctrl+oem_tilde', 'ctrl+oem_open_brackets',
+          'ctrl+oem_close_brackets', 'ctrl+oem_pipe', 'ctrl+oem_quotes', 'ctrl+oem_plus', 'ctrl+oem_comma', 'ctrl+oem_minus', 'ctrl+oem_period', 'ctrl+space',
+          'ctrl+enter', 'ctrl+tab', 'ctrl+backspace', 'ctrl+delete', 'ctrl+insert', 'ctrl+home', 'ctrl+end', 'ctrl+page_up',
+          'ctrl+page_down', 'ctrl+left', 'ctrl+right', 'ctrl+up', 'ctrl+down', 'ctrl+escape', 'ctrl+caps_lock', 'ctrl+f1',
+          'ctrl+f2', 'ctrl+f3', 'ctrl+f4', 'ctrl+f5', 'ctrl+f6', 'ctrl+f7', 'ctrl+f8', 'ctrl+f9',
+          'ctrl+f10', 'ctrl+f11', 'ctrl+f12', 'shift+a', 'shift+b', 'shift+c', 'shift+d', 'shift+e',
+          'shift+f', 'shift+g', 'shift+h', 'shift+i', 'shift+j', 'shift+k', 'shift+l', 'shift+m',
+          'shift+n', 'shift+o', 'shift+p', 'shift+q', 'shift+r', 'shift+s', 'shift+t', 'shift+u',
+          'shift+v', 'shift+w', 'shift+x', 'shift+y', 'shift+z', 'shift+0', 'shift+1', 'shift+2',
+          'shift+3', 'shift+4', 'shift+5', 'shift+6', 'shift+7', 'shift+8', 'shift+9', 'shift+oem_semicolon',
+          'shift+oem_question', 'shift+oem_tilde', 'shift+oem_open_brackets', 'shift+oem_close_brackets', 'shift+oem_pipe', 'shift+oem_quotes', 'shift+oem_plus', 'shift+oem_comma',
+          'shift+oem_minus', 'shift+oem_period', 'shift+space', 'shift+enter', 'shift+tab', 'shift+backspace', 'shift+delete', 'shift+insert',
+          'shift+home', 'shift+end', 'shift+page_up', 'shift+page_down', 'shift+left', 'shift+right', 'shift+up', 'shift+down',
+          'shift+escape', 'shift+caps_lock', 'shift+f1', 'shift+f2', 'shift+f3', 'shift+f4', 'shift+f5', 'shift+f6',
+          'shift+f7', 'shift+f8', 'shift+f9', 'shift+f10', 'shift+f11', 'shift+f12', 'ctrl+shift+a', 'ctrl+shift+b',
+          'ctrl+shift+c', 'ctrl+shift+d', 'ctrl+shift+e', 'ctrl+shift+f', 'ctrl+shift+g', 'ctrl+shift+h', 'ctrl+shift+i', 'ctrl+shift+j',
+          'ctrl+shift+k', 'ctrl+shift+l', 'ctrl+shift+m', 'ctrl+shift+n', 'ctrl+shift+o', 'ctrl+shift+p', 'ctrl+shift+q', 'ctrl+shift+r',
+          'ctrl+shift+s', 'ctrl+shift+t', 'ctrl+shift+u', 'ctrl+shift+v', 'ctrl+shift+w', 'ctrl+shift+x', 'ctrl+shift+y', 'ctrl+shift+z',
+          'ctrl+shift+0', 'ctrl+shift+1', 'ctrl+shift+2', 'ctrl+shift+3', 'ctrl+shift+4', 'ctrl+shift+5', 'ctrl+shift+6', 'ctrl+shift+7',
+          'ctrl+shift+8', 'ctrl+shift+9', 'ctrl+shift+oem_semicolon', 'ctrl+shift+oem_question', 'ctrl+shift+oem_tilde', 'ctrl+shift+oem_open_brackets', 'ctrl+shift+oem_close_brackets', 'ctrl+shift+oem_pipe',
+          'ctrl+shift+oem_quotes', 'ctrl+shift+oem_plus', 'ctrl+shift+oem_comma', 'ctrl+shift+oem_minus', 'ctrl+shift+oem_period', 'ctrl+shift+space', 'ctrl+shift+enter', 'ctrl+shift+tab',
+          'ctrl+shift+backspace', 'ctrl+shift+delete', 'ctrl+shift+insert', 'ctrl+shift+home', 'ctrl+shift+end', 'ctrl+shift+page_up', 'ctrl+shift+page_down', 'ctrl+shift+left',
+          'ctrl+shift+right', 'ctrl+shift+up', 'ctrl+shift+down', 'ctrl+shift+caps_lock', 'ctrl+shift+f1', 'ctrl+shift+f2', 'ctrl+shift+f3', 'ctrl+shift+f4',
+          'ctrl+shift+f5', 'ctrl+shift+f6', 'ctrl+shift+f7', 'ctrl+shift+f8', 'ctrl+shift+f9', 'ctrl+shift+f10', 'ctrl+shift+f11', 'ctrl+shift+f12',
+        ]
+
+  # Phím chủ + R: bấm h/j/k/l nhiều lần để đổi kích thước, phím khác để thoát.
+  - name: 'resize'
+    keybindings:
+      # PHÍM CHỦ (3/4). Bắt đầu lệnh mới.
+      - commands: ['wm-enable-binding-mode --name prefix']
+        bindings: ['caps_lock']
+      - commands: ['resize --width -2%']
+        bindings: ['h', 'ctrl+h', 'left', 'ctrl+left']
+      - commands: ['resize --width +2%']
+        bindings: ['l', 'ctrl+l', 'right', 'ctrl+right']
+      - commands: ['resize --height +2%']
+        bindings: ['k', 'ctrl+k', 'up', 'ctrl+up']
+      - commands: ['resize --height -2%']
+        bindings: ['j', 'ctrl+j', 'down', 'ctrl+down']
+      # Mọi phím còn lại: chỉ thoát mode, không gõ lọt vào ứng dụng.
+      - commands: ['wm-disable-binding-mode --name resize']
+        bindings: [
+          'a', 'b', 'c', 'd', 'e', 'f', 'g', 'i',
+          'm', 'n', 'o', 'p', 'q', 'r', 's', 't',
+          'u', 'v', 'w', 'x', 'y', 'z', '0', '1',
+          '2', '3', '4', '5', '6', '7', '8', '9',
+          'oem_semicolon', 'oem_question', 'oem_tilde', 'oem_open_brackets', 'oem_close_brackets', 'oem_pipe', 'oem_quotes', 'oem_plus',
+          'oem_comma', 'oem_minus', 'oem_period', 'space', 'enter', 'tab', 'backspace', 'delete',
+          'insert', 'home', 'end', 'page_up', 'page_down', 'escape', 'f1', 'f2',
+          'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10',
+          'f11', 'f12', 'ctrl+a', 'ctrl+b', 'ctrl+c', 'ctrl+d', 'ctrl+e', 'ctrl+f',
+          'ctrl+g', 'ctrl+i', 'ctrl+m', 'ctrl+n', 'ctrl+o', 'ctrl+p', 'ctrl+q', 'ctrl+r',
+          'ctrl+s', 'ctrl+t', 'ctrl+u', 'ctrl+v', 'ctrl+w', 'ctrl+x', 'ctrl+y', 'ctrl+z',
+          'ctrl+0', 'ctrl+1', 'ctrl+2', 'ctrl+3', 'ctrl+4', 'ctrl+5', 'ctrl+6', 'ctrl+7',
+          'ctrl+8', 'ctrl+9', 'ctrl+oem_semicolon', 'ctrl+oem_question', 'ctrl+oem_tilde', 'ctrl+oem_open_brackets', 'ctrl+oem_close_brackets', 'ctrl+oem_pipe',
+          'ctrl+oem_quotes', 'ctrl+oem_plus', 'ctrl+oem_comma', 'ctrl+oem_minus', 'ctrl+oem_period', 'ctrl+space', 'ctrl+enter', 'ctrl+tab',
+          'ctrl+backspace', 'ctrl+delete', 'ctrl+insert', 'ctrl+home', 'ctrl+end', 'ctrl+page_up', 'ctrl+page_down', 'ctrl+escape',
+          'ctrl+caps_lock', 'ctrl+f1', 'ctrl+f2', 'ctrl+f3', 'ctrl+f4', 'ctrl+f5', 'ctrl+f6', 'ctrl+f7',
+          'ctrl+f8', 'ctrl+f9', 'ctrl+f10', 'ctrl+f11', 'ctrl+f12', 'shift+a', 'shift+b', 'shift+c',
+          'shift+d', 'shift+e', 'shift+f', 'shift+g', 'shift+h', 'shift+i', 'shift+j', 'shift+k',
+          'shift+l', 'shift+m', 'shift+n', 'shift+o', 'shift+p', 'shift+q', 'shift+r', 'shift+s',
+          'shift+t', 'shift+u', 'shift+v', 'shift+w', 'shift+x', 'shift+y', 'shift+z', 'shift+0',
+          'shift+1', 'shift+2', 'shift+3', 'shift+4', 'shift+5', 'shift+6', 'shift+7', 'shift+8',
+          'shift+9', 'shift+oem_semicolon', 'shift+oem_question', 'shift+oem_tilde', 'shift+oem_open_brackets', 'shift+oem_close_brackets', 'shift+oem_pipe', 'shift+oem_quotes',
+          'shift+oem_plus', 'shift+oem_comma', 'shift+oem_minus', 'shift+oem_period', 'shift+space', 'shift+enter', 'shift+tab', 'shift+backspace',
+          'shift+delete', 'shift+insert', 'shift+home', 'shift+end', 'shift+page_up', 'shift+page_down', 'shift+left', 'shift+right',
+          'shift+up', 'shift+down', 'shift+escape', 'shift+caps_lock', 'shift+f1', 'shift+f2', 'shift+f3', 'shift+f4',
+          'shift+f5', 'shift+f6', 'shift+f7', 'shift+f8', 'shift+f9', 'shift+f10', 'shift+f11', 'shift+f12',
+          'ctrl+shift+a', 'ctrl+shift+b', 'ctrl+shift+c', 'ctrl+shift+d', 'ctrl+shift+e', 'ctrl+shift+f', 'ctrl+shift+g', 'ctrl+shift+h',
+          'ctrl+shift+i', 'ctrl+shift+j', 'ctrl+shift+k', 'ctrl+shift+l', 'ctrl+shift+m', 'ctrl+shift+n', 'ctrl+shift+o', 'ctrl+shift+p',
+          'ctrl+shift+q', 'ctrl+shift+r', 'ctrl+shift+s', 'ctrl+shift+t', 'ctrl+shift+u', 'ctrl+shift+v', 'ctrl+shift+w', 'ctrl+shift+x',
+          'ctrl+shift+y', 'ctrl+shift+z', 'ctrl+shift+0', 'ctrl+shift+1', 'ctrl+shift+2', 'ctrl+shift+3', 'ctrl+shift+4', 'ctrl+shift+5',
+          'ctrl+shift+6', 'ctrl+shift+7', 'ctrl+shift+8', 'ctrl+shift+9', 'ctrl+shift+oem_semicolon', 'ctrl+shift+oem_question', 'ctrl+shift+oem_tilde', 'ctrl+shift+oem_open_brackets',
+          'ctrl+shift+oem_close_brackets', 'ctrl+shift+oem_pipe', 'ctrl+shift+oem_quotes', 'ctrl+shift+oem_plus', 'ctrl+shift+oem_comma', 'ctrl+shift+oem_minus', 'ctrl+shift+oem_period', 'ctrl+shift+space',
+          'ctrl+shift+enter', 'ctrl+shift+tab', 'ctrl+shift+backspace', 'ctrl+shift+delete', 'ctrl+shift+insert', 'ctrl+shift+home', 'ctrl+shift+end', 'ctrl+shift+page_up',
+          'ctrl+shift+page_down', 'ctrl+shift+left', 'ctrl+shift+right', 'ctrl+shift+up', 'ctrl+shift+down', 'ctrl+shift+caps_lock', 'ctrl+shift+f1', 'ctrl+shift+f2',
+          'ctrl+shift+f3', 'ctrl+shift+f4', 'ctrl+shift+f5', 'ctrl+shift+f6', 'ctrl+shift+f7', 'ctrl+shift+f8', 'ctrl+shift+f9', 'ctrl+shift+f10',
+          'ctrl+shift+f11', 'ctrl+shift+f12',
+        ]
+
+  # Mode rỗng, chỉ làm tín hiệu cho bar.ahk khi bấm phím số.
+  - name: 'go1'
+    keybindings: []
+  - name: 'go2'
+    keybindings: []
+  - name: 'go3'
+    keybindings: []
+  - name: 'go4'
+    keybindings: []
+  - name: 'go5'
+    keybindings: []
+  - name: 'send1'
+    keybindings: []
+  - name: 'send2'
+    keybindings: []
+  - name: 'send3'
+    keybindings: []
+  - name: 'send4'
+    keybindings: []
+  - name: 'send5'
+    keybindings: []
+
+  # Khi tạm dừng, chỉ còn alt+shift+p hoạt động. Dùng mode riêng vì ở 3.10.1
+  # 'wm-toggle-pause' một mình vẫn chặn phím của ứng dụng (glazewm issue 1370).
+  - name: 'pause'
+    keybindings:
+      - commands: ['wm-toggle-pause', 'wm-disable-binding-mode --name pause']
+        bindings: ['alt+shift+p']
+
+keybindings:
+  # PHÍM CHỦ (4/4). Shift+CapsLock vẫn bật/tắt chữ hoa như thường.
+  - commands: ['wm-enable-binding-mode --name prefix']
+    bindings: ['caps_lock']
+
+  # Tạm dừng / chạy tiếp GlazeWM.
+  - commands: ['wm-enable-binding-mode --name pause', 'wm-toggle-pause']
+    bindings: ['alt+shift+p']

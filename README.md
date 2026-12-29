@@ -7,6 +7,7 @@
 [![Windows](https://img.shields.io/badge/Windows-11-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://www.microsoft.com/windows)
 [![AutoHotkey](https://img.shields.io/badge/AutoHotkey-v2-334455?style=for-the-badge&logo=autohotkey&logoColor=white)](https://www.autohotkey.com/)
 [![Komorebi](https://img.shields.io/badge/Komorebi-Tiling%20WM-89b4fa?style=for-the-badge)](https://github.com/LGUG2Z/komorebi)
+[![GlazeWM](https://img.shields.io/badge/GlazeWM-tmux%20style-8dbcff?style=for-the-badge)](https://github.com/glzr-io/glazewm)
 
 *Transform your Windows experience with tiling window management, virtual desktop enhancements, and a sleek status bar.*
 
@@ -30,6 +31,7 @@
 ## ✨ Features
 
 - **🗂️ Tiling Window Management** - Automatic window organization with Komorebi
+- **🧩 tmux-style GlazeWM** - `Caps Lock` prefix, separate workspaces per monitor, app switcher and an auto-hiding workspace bar
 - **📊 Custom Status Bar** - Beautiful and functional status bar with YASB
 - **🖥️ Enhanced Virtual Desktops** - Advanced virtual desktop management with AutoHotkey
 - **⌨️ Keyboard-Driven Workflow** - Comprehensive keyboard shortcuts for maximum productivity
@@ -39,6 +41,23 @@
 ---
 
 ## 📦 What's Included
+
+The repo holds independent setups. Run only one tiling window manager at a time: **GlazeWM** or **Komorebi**.
+
+### 🧩 GlazeWM (tmux style)
+
+Located in `glazewm/`. Made for GlazeWM 3.10.1 on Windows 10, with one or two monitors. In-app text and comments are in Vietnamese.
+
+| File | Purpose |
+|------|---------|
+| `config.yaml` | GlazeWM config: `Caps Lock` prefix, key bindings, five workspaces per monitor |
+| `bar.ahk` | Small workspace bar at the top of each monitor. It also handles the number keys, so they need it running |
+| `apps.ahk` | Opens an app, switches to it, or cycles through its windows |
+| `cheatsheet.ahk` | Shortcut popup, opened with `Caps Lock` then `?` |
+
+- After the prefix, GlazeWM takes one key and leaves prefix mode, so a mistyped letter or number never reaches the app
+- Windows float by default and Windows Terminal tiles; toggle any window with `Caps Lock` then `a`
+- The bar stays hidden until you press the prefix or change workspace
 
 ### 🪟 Komorebi + YASB Configuration
 
@@ -92,11 +111,34 @@ Located in `multiple-native-desktop/`
 ### Prerequisites
 
 - Windows 10 (version 1809+) or Windows 11
-- [Komorebi](https://github.com/LGUG2Z/komorebi) - Tiling window manager
+- [GlazeWM](https://github.com/glzr-io/glazewm) - Tiling window manager (for the `glazewm/` setup)
+- [Komorebi](https://github.com/LGUG2Z/komorebi) - Tiling window manager (for the `komorebi_yasb/` setup)
 - [YASB](https://github.com/amnweb/yasb) - Status bar
-- [AutoHotkey v2](https://www.autohotkey.com/) - For virtual desktop enhancements
+- [AutoHotkey v2](https://www.autohotkey.com/) - For the GlazeWM scripts and virtual desktop enhancements
 
-### Installation
+### GlazeWM Setup
+
+1. **Install GlazeWM and AutoHotkey v2**
+   ```powershell
+   winget install glzr-io.glazewm
+   winget install AutoHotkey.AutoHotkey
+   ```
+
+2. **Copy the config** (run from the repo folder; this replaces your current GlazeWM config, so back it up first)
+   ```powershell
+   New-Item -Path "$env:USERPROFILE\.glzr\glazewm" -ItemType Directory -Force
+   Copy-Item -Path ".\glazewm\*" -Destination "$env:USERPROFILE\.glzr\glazewm\" -Force
+   ```
+
+3. **Start it**
+   ```powershell
+   glazewm start
+   ```
+   To start it at sign-in, right-click the GlazeWM tray icon and choose **Run on startup**.
+
+The config expects AutoHotkey in `C:\Program Files\AutoHotkey\v2`. If yours is elsewhere, change that path in `config.yaml`. Other tools that use `Caps Lock` will conflict with the prefix.
+
+### Komorebi + YASB and Virtual Desktop Setup
 
 1. **Clone the repository**
    ```bash
@@ -160,6 +202,15 @@ Located in `multiple-native-desktop/`
 
 ## ⚙️ Configuration
 
+### GlazeWM Settings
+
+Files live in `~/.glzr/glazewm/`:
+
+- **Prefix key**: replace `caps_lock` in the four places marked `PHÍM CHỦ` in `config.yaml`
+- **Apps**: add a line to `APPS` in `apps.ahk`, then bind a key in the `prefix` mode of `config.yaml`
+- **Always tile an app**: add its process under the `set-tiling` rule in `config.yaml`
+- **Bar**: edit the values at the top of `bar.ahk` (`ALWAYS_SHOW`, `HIDE_AFTER`, `CELL`, `FONT`, `TOP`, colors), then restart GlazeWM
+
 ### Komorebi Settings
 
 Edit `~/.config/komorebi/komorebi.json` to customize:
@@ -194,6 +245,32 @@ Edit `multiple-native-desktop/VDSwitch.ahk` to:
 ---
 
 ## ⌨️ Keyboard Shortcuts
+
+### GlazeWM
+
+Press `Caps Lock`, release it, then press a key. `Shift + Caps Lock` still toggles capitals.
+
+| Key | Action |
+|-----|--------|
+| `?` | Show all shortcuts |
+| `h` `j` `k` `l` | Focus left / down / up / right |
+| `Shift + h/j/k/l` | Move window |
+| `%` / `"` | Split left-right / top-bottom with a new terminal |
+| `Space` | Change split direction |
+| `a` | Toggle tiling / floating |
+| `z` / `d` / `q` | Fullscreen / minimize / close |
+| `Shift + R` | Resize with `h` `j` `k` `l`, `Esc` to finish |
+| `1`-`5` | Go to a workspace on the current monitor |
+| `.` then `1`-`5` | Send window to that workspace |
+| `[` / `]` | Previous / next workspace on this monitor |
+| `;` / `'` | Focus left / right monitor |
+| `<` / `>` | Send window to left / right monitor |
+| `Shift + C` / `Shift + E` | Reload config / exit GlazeWM |
+| `Esc` | Cancel |
+
+Apps: `v` VS Code, `t` Terminal, `f` Firefox, `m` Teams, `w` WhatsApp, `i` Viber, `s` Excel, `b` Burp Suite, `r` Remote Desktop, `p` KeePassXC, `x` Task Manager, `e` File Explorer.
+
+`Alt + Shift + P` pauses and resumes GlazeWM without the prefix.
 
 ### Virtual Desktop Management (VDSwitch.ahk)
 
@@ -284,6 +361,10 @@ Check the [YASB Wiki](https://github.com/amnweb/yasb/wiki) for available widgets
 
 ## 🛠️ Troubleshooting
 
+### GlazeWM number keys not working?
+- They go through `bar.ahk`. Press `Caps Lock`: if the bar does not appear, exit GlazeWM and start it again
+- Check that AutoHotkey v2 is in the path used by `config.yaml`
+
 ### Komorebi not starting?
 - Ensure you have the latest version installed
 - Check logs at `~/.config/komorebi/komorebi.log`
@@ -320,6 +401,7 @@ This configuration is provided as-is. Feel free to use and modify as you wish fo
 
 ## 🙏 Acknowledgments
 
+- [GlazeWM](https://github.com/glzr-io/glazewm) - Tiling window manager for Windows
 - [Komorebi](https://github.com/LGUG2Z/komorebi) - Tiling window manager for Windows
 - [YASB](https://github.com/amnweb/yasb) - Status bar application
 - [VD.ahk](https://github.com/FuPeiJiang/VD.ahk) - Virtual Desktop library for AutoHotkey (VD.ah2 in this repo)
