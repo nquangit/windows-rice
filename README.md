@@ -51,10 +51,11 @@ Located in `glazewm/`. Made for GlazeWM 3.10.1 on Windows 10, with one or two mo
 | File | Purpose |
 |------|---------|
 | `config.yaml` | GlazeWM config: `Caps Lock` prefix, key bindings, five workspaces per monitor |
-| `bar.ahk` | Small workspace bar with a clock at the top of each monitor. It also handles the number keys and loads the three files below, so they need it running |
+| `bar.ahk` | Small workspace bar with a clock at the top of each monitor. It also handles the number keys and loads the four files below, so they need it running |
 | `border.ahk` | Colored border around the active window on Windows 10, where GlazeWM cannot draw its own |
 | `popup.ahk` | Popup terminal, like `tmux popup` |
 | `find.ahk` | Finds a window by name and jumps to it |
+| `mouse.ahk` | With several monitors, makes GlazeWM follow clicks and window drags to another monitor |
 | `apps.ahk` | Opens an app, switches to it, or cycles through its windows |
 | `cheatsheet.ahk` | Shortcut popup, opened with `Caps Lock` then `?` |
 

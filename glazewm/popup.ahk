@@ -70,13 +70,15 @@ FocusedWorkspace() {
 }
 
 ; GlazeWM's id for a window, searched through the whole tree.
-ContainerId(nodes, hwnd) {
+ContainerId(nodes, hwnd) => (c := FindWindowIn(nodes, hwnd)) ? c["id"] : ""
+
+FindWindowIn(nodes, hwnd) {
     for c in nodes {
         if (c["type"] = "window") {
             if (c["handle"] = hwnd)
-                return c["id"]
-        } else if (id := ContainerId(c["children"], hwnd))
-            return id
+                return c
+        } else if (found := FindWindowIn(c["children"], hwnd))
+            return found
     }
-    return ""
+    return 0
 }

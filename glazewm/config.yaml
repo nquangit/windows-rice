@@ -189,6 +189,10 @@ window_rules:
       # Workspace bar (bar.ahk).
       - window_title: { equals: 'glazewm-bar' }
 
+      # Dialogs. They stay with their app and hide with it. When managed, a floating
+      # dialog brings every floating window of the workspace to the front with it.
+      - window_class: { regex: '^(#32770|SunAwtDialog)$' }
+
       # Ignores any Zebar windows.
       - window_process: { equals: 'zebar' }
 

@@ -33,7 +33,7 @@ monitors := []
 side := "", mode := "", shown := "", visible := false, clock := ""
 sock := -1, rx := Buffer(1 << 22), rxLen := 0
 querying := false, dirty := false, querySeq := 0, querySent := 0, lastRead := 0
-jobs := []             ; key signals waiting for fresh data: {name, need}
+jobs := []             ; key signals and clicks waiting for fresh data: {name, need}
 
 DetectHiddenWindows(true)
 Persistent
@@ -51,7 +51,9 @@ OnMessage(0x8001, OnSocket, 5)
 #Include border.ahk
 #Include popup.ahk
 #Include find.ahk
+#Include mouse.ahk
 BorderStart()
+MouseStart()
 Connect()
 
 ; ---------- Connection to GlazeWM (WebSocket on localhost) ----------
@@ -253,6 +255,8 @@ RunSignal(name) {
         SetTimer(name = "popup" ? PopupToggle : FindOpen, -1)
     else if (name = "layout")
         FlipLayout()
+    else if (name = "mouse")
+        MouseSync()
     else {
         workspace := side SubStr(name, -1)
         if (SubStr(name, 1, 4) = "send")
