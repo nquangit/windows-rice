@@ -9,12 +9,14 @@ FIND_NAMES := Map("Code", "VS Code", "WindowsTerminal", "Terminal", "ms-teams", 
     , "claude", "Claude", "WhatsApp.Root", "WhatsApp", "explorer", "File Explorer", "notepad", "Notepad", "chrome", "Chrome", "msedge", "Edge")
 
 findGui := 0, findEdit := 0, findCells := [], findAll := [], findHits := [], findSel := 1
+findLost := 0, findLeft := false, findTries := 0      ; see FindFocus
 OnMessage(0x100, FindKey)                    ; WM_KEYDOWN
 OnMessage(0x201, FindClick)                  ; WM_LBUTTONDOWN
+OnMessage(0x104, FindAlt)                    ; WM_SYSKEYDOWN
 OnMessage(0x6, FindFocus)                    ; WM_ACTIVATE
 
 FindOpen() {
-    global findGui, findEdit, findCells, findAll
+    global findGui, findEdit, findCells, findAll, findLeft := false, findTries := 0
     if findGui
         return FindClose()
     if !(m := FocusedMonitor())
@@ -41,8 +43,7 @@ FindOpen() {
     }
     FindFilter()
     findGui.Show(Format("x{} y{} w{} h{}", m["x"] + (m["width"] - FIND_WIDTH) // 2, m["y"] + m["height"] // 5, FIND_WIDTH, height))
-    WinActivate(findGui.Hwnd)
-    findEdit.Focus()
+    FindActivate()
 }
 
 FindClose() {
@@ -159,9 +160,11 @@ FindGo(n) {
 }
 
 FindKey(key, lParam, msg, hwnd) {
-    global findSel
+    global findSel, findLeft
     if !(findGui && hwnd = findEdit.Hwnd)
         return
+    if (key = 0x5B || key = 0x5C)            ; Windows key
+        findLeft := true
     ctrl := GetKeyState("Ctrl"), step := 0
     if (key = 0x1B)
         FindClose()
@@ -187,7 +190,39 @@ FindClick(wParam, lParam, msg, hwnd) {
         FindGo(Max(0, findSel - FIND_ROWS) + row)
 }
 
+; The finder closes when you leave it: a click elsewhere, Alt+Tab, the Windows key or the
+; prefix key. But focus also gets lost without you: when any window opens, closes or is
+; minimized, GlazeWM gives focus back to its own window, and some apps grab it too. Then
+; take it back, at most 3 times so that it never fights with another program.
 FindFocus(wParam, lParam, msg, hwnd) {
-    if (findGui && hwnd = findGui.Hwnd && !(wParam & 0xFFFF))
-        SetTimer(FindClose, -1)              ; clicking elsewhere closes it
+    global findLost, findLeft
+    if !(findGui && hwnd = findGui.Hwnd) || wParam & 0xFFFF
+        return
+    findLost := A_TickCount
+    for key in [DllCall("GetSystemMetrics", "int", 23) ? 1 : 2, 4, 0x12, 0x5B, 0x5C]      ; right and middle button, Alt, Windows
+        if (DllCall("GetAsyncKeyState", "int", key, "short") & 0x8000)
+            findLeft := true
+    SetTimer(FindCheck, -120)                ; longer than GlazeWM insists (100 ms), and MouseWatch has run
+}
+
+FindCheck() {
+    global findTries
+    if (!findGui || DllCall("GetForegroundWindow", "ptr") = findGui.Hwnd)
+        return
+    if (findLeft || clickTime > findLost - 150 || ++findTries > 3)
+        return FindClose()
+    FindActivate()
+}
+
+FindActivate() {
+    global findLost := A_TickCount
+    try WinActivate(findGui.Hwnd), findEdit.Focus()      ; it can close while this runs
+    SetTimer(FindCheck, -120)
+}
+
+; Alt inside the finder: most likely Alt+Tab, which can be over before focus moves.
+FindAlt(key, lParam, msg, hwnd) {
+    global findLeft
+    if (findGui && hwnd = findEdit.Hwnd && key = 0x12)
+        findLeft := true
 }

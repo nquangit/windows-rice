@@ -7,6 +7,7 @@
 ; So after each left click that ends on another monitor, compare and correct.
 
 mouseDrag := 0         ; last window drag: {hwnd, move}
+clickTime := 0         ; when the left button was last seen down, also for find.ahk
 moveProc := CallbackCreate(OnMoveStart, , 7)
 
 MouseStart() {
@@ -25,7 +26,10 @@ OnMoveStart(hook, event, hwnd, idObject, idChild, thread, time) {
 
 MouseWatch() {
     static down := false
+    global clickTime
     state := LeftButton()
+    if (state & 0x8001)
+        clickTime := A_TickCount
     if (state & 0x8000)
         down := true
     else if (down || state & 1)              ; released, or clicked between two checks

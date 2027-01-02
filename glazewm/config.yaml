@@ -3,7 +3,7 @@ general:
   # script or launching another application.
   # Example: The below command launches Zebar.
   # startup_commands: ['shell-exec zebar']
-  # bar.ahk: workspace bar, number keys 1-5, border, popup terminal, window finder.
+  # bar.ahk: workspace bar, number keys 1-9, border, popup terminal, window finder.
   startup_commands: ['shell-exec C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe %userprofile%\.glzr\glazewm\bar.ahk']
 
   # Commands to run just before the WM is shutdown.
@@ -123,8 +123,8 @@ window_behavior:
       # Whether to show fullscreen windows as always on top.
       shown_on_top: false
 
-# Each monitor has its own 1-5: left (0) is 1-5, right (1) is R1-R5. Names must
-# be unique, hence the R, but the bar still shows 1-5.
+# Each monitor has its own 1-9: left (0) is 1-9, right (1) is R1-R9. Names must
+# be unique, hence the R, but the bar still shows 1-9.
 workspaces:
   - name: '1'
     display_name: '1'
@@ -146,6 +146,22 @@ workspaces:
     display_name: '5'
     bind_to_monitor: 0
     keep_alive: true
+  - name: '6'
+    display_name: '6'
+    bind_to_monitor: 0
+    keep_alive: true
+  - name: '7'
+    display_name: '7'
+    bind_to_monitor: 0
+    keep_alive: true
+  - name: '8'
+    display_name: '8'
+    bind_to_monitor: 0
+    keep_alive: true
+  - name: '9'
+    display_name: '9'
+    bind_to_monitor: 0
+    keep_alive: true
   - name: 'R1'
     display_name: '1'
     bind_to_monitor: 1
@@ -164,6 +180,22 @@ workspaces:
     keep_alive: true
   - name: 'R5'
     display_name: '5'
+    bind_to_monitor: 1
+    keep_alive: true
+  - name: 'R6'
+    display_name: '6'
+    bind_to_monitor: 1
+    keep_alive: true
+  - name: 'R7'
+    display_name: '7'
+    bind_to_monitor: 1
+    keep_alive: true
+  - name: 'R8'
+    display_name: '8'
+    bind_to_monitor: 1
+    keep_alive: true
+  - name: 'R9'
+    display_name: '9'
     bind_to_monitor: 1
     keep_alive: true
 
@@ -282,7 +314,7 @@ binding_modes:
       # Cycle focus: tiling -> floating -> fullscreen.
       - commands: ['wm-disable-binding-mode --name prefix', 'wm-cycle-focus']
         bindings: ['o', 'ctrl+o']
-      # Go to workspace 1-5 of the current monitor. Turning mode goN on and off is a signal for bar.ahk.
+      # Go to workspace 1-9 of the current monitor. Turning mode goN on and off is a signal for bar.ahk.
       - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go1', 'wm-disable-binding-mode --name go1']
         bindings: ['1', 'ctrl+1']
       - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go2', 'wm-disable-binding-mode --name go2']
@@ -293,6 +325,14 @@ binding_modes:
         bindings: ['4', 'ctrl+4']
       - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go5', 'wm-disable-binding-mode --name go5']
         bindings: ['5', 'ctrl+5']
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go6', 'wm-disable-binding-mode --name go6']
+        bindings: ['6', 'ctrl+6']
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go7', 'wm-disable-binding-mode --name go7']
+        bindings: ['7', 'ctrl+7']
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go8', 'wm-disable-binding-mode --name go8']
+        bindings: ['8', 'ctrl+8']
+      - commands: ['wm-disable-binding-mode --name prefix', 'wm-enable-binding-mode --name go9', 'wm-disable-binding-mode --name go9']
+        bindings: ['9', 'ctrl+9']
       # n ]  [ P  Tab : next / previous workspace ON THE SAME MONITOR / last used.
       - commands: ['wm-disable-binding-mode --name prefix', 'focus --next-active-workspace-on-monitor']
         bindings: ['n', 'ctrl+n', 'oem_close_brackets', 'ctrl+oem_close_brackets']
@@ -310,7 +350,7 @@ binding_modes:
         bindings: ['shift+oem_comma', 'ctrl+shift+oem_comma']
       - commands: ['wm-disable-binding-mode --name prefix', 'move --workspace-in-direction right', 'focus --workspace-in-direction right']
         bindings: ['shift+oem_period', 'ctrl+shift+oem_period']
-      # .  : then 1-5: send the window to that workspace.
+      # .  : then 1-9: send the window to that workspace.
       - commands: ['wm-enable-binding-mode --name move']
         bindings: ['oem_period', 'ctrl+oem_period']
       # R  : enter resize mode.
@@ -357,11 +397,11 @@ binding_modes:
       # Every other key: just leave the mode, nothing reaches the app.
       - commands: ['wm-disable-binding-mode --name prefix']
         bindings: [
-          'g', 'u', 'y', '0', '6', '7', '8', '9',
+          'g', 'u', 'y', '0',
           'oem_pipe', 'oem_plus', 'oem_comma', 'oem_minus', 'backspace', 'delete', 'insert', 'home',
           'end', 'page_up', 'page_down', 'escape', 'f1', 'f2', 'f3', 'f4',
           'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12',
-          'ctrl+g', 'ctrl+u', 'ctrl+y', 'ctrl+0', 'ctrl+6', 'ctrl+7', 'ctrl+8', 'ctrl+9',
+          'ctrl+g', 'ctrl+u', 'ctrl+y', 'ctrl+0',
           'ctrl+oem_pipe', 'ctrl+oem_plus', 'ctrl+oem_comma', 'ctrl+oem_minus', 'ctrl+space', 'ctrl+backspace', 'ctrl+delete', 'ctrl+insert',
           'ctrl+home', 'ctrl+end', 'ctrl+page_up', 'ctrl+page_down', 'ctrl+escape', 'ctrl+caps_lock', 'ctrl+f1', 'ctrl+f2',
           'ctrl+f3', 'ctrl+f4', 'ctrl+f5', 'ctrl+f6', 'ctrl+f7', 'ctrl+f8', 'ctrl+f9', 'ctrl+f10',
@@ -381,7 +421,7 @@ binding_modes:
           'ctrl+shift+f6', 'ctrl+shift+f7', 'ctrl+shift+f8', 'ctrl+shift+f9', 'ctrl+shift+f10', 'ctrl+shift+f11', 'ctrl+shift+f12',
         ]
 
-  # Prefix + . then 1-5: send the window to that workspace and follow it.
+  # Prefix + . then 1-9: send the window to that workspace and follow it.
   - name: 'move'
     keybindings:
       # PREFIX KEY (2/4). Start a new command.
@@ -397,13 +437,21 @@ binding_modes:
         bindings: ['4', 'ctrl+4']
       - commands: ['wm-disable-binding-mode --name move', 'wm-enable-binding-mode --name send5', 'wm-disable-binding-mode --name send5']
         bindings: ['5', 'ctrl+5']
+      - commands: ['wm-disable-binding-mode --name move', 'wm-enable-binding-mode --name send6', 'wm-disable-binding-mode --name send6']
+        bindings: ['6', 'ctrl+6']
+      - commands: ['wm-disable-binding-mode --name move', 'wm-enable-binding-mode --name send7', 'wm-disable-binding-mode --name send7']
+        bindings: ['7', 'ctrl+7']
+      - commands: ['wm-disable-binding-mode --name move', 'wm-enable-binding-mode --name send8', 'wm-disable-binding-mode --name send8']
+        bindings: ['8', 'ctrl+8']
+      - commands: ['wm-disable-binding-mode --name move', 'wm-enable-binding-mode --name send9', 'wm-disable-binding-mode --name send9']
+        bindings: ['9', 'ctrl+9']
       # Every other key: just leave the mode, nothing reaches the app.
       - commands: ['wm-disable-binding-mode --name move']
         bindings: [
           'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h',
           'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p',
           'q', 'r', 's', 't', 'u', 'v', 'w', 'x',
-          'y', 'z', '0', '6', '7', '8', '9', 'oem_semicolon',
+          'y', 'z', '0', 'oem_semicolon',
           'oem_question', 'oem_tilde', 'oem_open_brackets', 'oem_close_brackets', 'oem_pipe', 'oem_quotes', 'oem_plus', 'oem_comma',
           'oem_minus', 'oem_period', 'space', 'enter', 'tab', 'backspace', 'delete', 'insert',
           'home', 'end', 'page_up', 'page_down', 'left', 'right', 'up', 'down',
@@ -412,7 +460,7 @@ binding_modes:
           'ctrl+d', 'ctrl+e', 'ctrl+f', 'ctrl+g', 'ctrl+h', 'ctrl+i', 'ctrl+j', 'ctrl+k',
           'ctrl+l', 'ctrl+m', 'ctrl+n', 'ctrl+o', 'ctrl+p', 'ctrl+q', 'ctrl+r', 'ctrl+s',
           'ctrl+t', 'ctrl+u', 'ctrl+v', 'ctrl+w', 'ctrl+x', 'ctrl+y', 'ctrl+z', 'ctrl+0',
-          'ctrl+6', 'ctrl+7', 'ctrl+8', 'ctrl+9', 'ctrl+oem_semicolon', 'ctrl+oem_question', 'ctrl+oem_tilde', 'ctrl+oem_open_brackets',
+          'ctrl+oem_semicolon', 'ctrl+oem_question', 'ctrl+oem_tilde', 'ctrl+oem_open_brackets',
           'ctrl+oem_close_brackets', 'ctrl+oem_pipe', 'ctrl+oem_quotes', 'ctrl+oem_plus', 'ctrl+oem_comma', 'ctrl+oem_minus', 'ctrl+oem_period', 'ctrl+space',
           'ctrl+enter', 'ctrl+tab', 'ctrl+backspace', 'ctrl+delete', 'ctrl+insert', 'ctrl+home', 'ctrl+end', 'ctrl+page_up',
           'ctrl+page_down', 'ctrl+left', 'ctrl+right', 'ctrl+up', 'ctrl+down', 'ctrl+escape', 'ctrl+caps_lock', 'ctrl+f1',
@@ -510,6 +558,14 @@ binding_modes:
     keybindings: []
   - name: 'go5'
     keybindings: []
+  - name: 'go6'
+    keybindings: []
+  - name: 'go7'
+    keybindings: []
+  - name: 'go8'
+    keybindings: []
+  - name: 'go9'
+    keybindings: []
   - name: 'send1'
     keybindings: []
   - name: 'send2'
@@ -519,6 +575,14 @@ binding_modes:
   - name: 'send4'
     keybindings: []
   - name: 'send5'
+    keybindings: []
+  - name: 'send6'
+    keybindings: []
+  - name: 'send7'
+    keybindings: []
+  - name: 'send8'
+    keybindings: []
+  - name: 'send9'
     keybindings: []
 
   # While paused, only alt+shift+p works. It needs its own mode because in 3.10.1

@@ -33,8 +33,8 @@ left := [
 ]
 right := [
     ["WORKSPACE", ""],
-    ["1 - 5", "Workspace on this monitor"],
-    [". then 1 - 5", "Send window to workspace"],
+    ["1 - 9", "Workspace on this monitor"],
+    [". then 1 - 9", "Send window to workspace"],
     ["]  /  [", "Next / previous, same monitor"],
     ["Tab", "Last workspace"],
     ["MONITOR (left / right)", ""],

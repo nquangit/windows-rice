@@ -10,8 +10,8 @@
 ; workspace, then hides after HIDE_AFTER ms. To keep it visible: ALWAYS_SHOW := true.
 ; Clicks pass through it. GlazeWM starts this file, and it exits with GlazeWM.
 ;
-; This file also handles the number keys. Each monitor has its own 1-5 (left: 1-5,
-; right: R1-R5), but GlazeWM has no "number N on this monitor" command. So a number
+; This file also handles the number keys. Each monitor has its own 1-9 (left: 1-9,
+; right: R1-R9), but GlazeWM has no "number N on this monitor" command. So a number
 ; key makes config.yaml turn the empty mode "goN" / "sendN" on and off as a signal, and
 ; this file sends the command with the right workspace name. No bar, no number keys.
 
@@ -266,10 +266,12 @@ RunSignal(name) {
 }
 
 SetMode(name) {
-    global mode
+    global mode, findLeft
     if (name = mode)
         return
     mode := name
+    if (mode != "")
+        findLeft := true                     ; a command follows, which may take focus from the finder
     BorderColor(mode != "")
     Reveal()
 }
@@ -337,7 +339,7 @@ Conceal() {
 
 ; ---------- Drawing ----------
 
-; Workspaces on the right monitor are named R1-R5 but shown as 1-5 (display_name).
+; Workspaces on the right monitor are named R1-R9 but shown as 1-9 (display_name).
 Label(w) => w["displayName"] != "" ? w["displayName"] : w["name"]
 
 Draw(m) {

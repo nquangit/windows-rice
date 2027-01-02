@@ -50,7 +50,7 @@ Located in `glazewm/`. Made for GlazeWM 3.10.1 on Windows 10, with one or two mo
 
 | File | Purpose |
 |------|---------|
-| `config.yaml` | GlazeWM config: `Caps Lock` prefix, key bindings, five workspaces per monitor |
+| `config.yaml` | GlazeWM config: `Caps Lock` prefix, key bindings, nine workspaces per monitor |
 | `bar.ahk` | Small workspace bar with a clock at the top of each monitor. It also handles the number keys and loads the four files below, so they need it running |
 | `border.ahk` | Colored border around the active window on Windows 10, where GlazeWM cannot draw its own |
 | `popup.ahk` | Popup terminal, like `tmux popup` |
@@ -272,8 +272,8 @@ Press `Caps Lock`, release it, then press a key. `Shift + Caps Lock` still toggl
 | `a` | Toggle tiling / floating |
 | `z` / `d` / `q` | Fullscreen / minimize / close |
 | `Shift + R` | Resize with `h` `j` `k` `l`, `Esc` to finish |
-| `1`-`5` | Go to a workspace on the current monitor |
-| `.` then `1`-`5` | Send window to that workspace |
+| `1`-`9` | Go to a workspace on the current monitor |
+| `.` then `1`-`9` | Send window to that workspace |
 | `[` / `]` | Previous / next workspace on this monitor |
 | `;` / `'` | Focus left / right monitor |
 | `<` / `>` | Send window to left / right monitor |
