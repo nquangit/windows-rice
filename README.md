@@ -270,7 +270,8 @@ Press `Caps Lock`, release it, then press a key. `Shift + Caps Lock` still toggl
 | `Space` | Switch the workspace between columns and rows |
 | `Shift + Space` | Change the split direction for the next window |
 | `a` | Toggle tiling / floating |
-| `z` / `d` / `q` | Fullscreen / minimize / close |
+| `z` / `d` | Fullscreen / minimize |
+| `Shift + Q` | Close the window |
 | `Shift + R` | Resize with `h` `j` `k` `l`, `Esc` to finish |
 | `1`-`9` | Go to a workspace on the current monitor |
 | `.` then `1`-`9` | Send window to that workspace |

@@ -305,9 +305,9 @@ binding_modes:
       # Zoom to fullscreen, press again to restore.
       - commands: ['wm-disable-binding-mode --name prefix', 'toggle-fullscreen']
         bindings: ['z', 'ctrl+z']
-      # Close the window.
+      # Close the window. Needs Shift, so a slip onto q does not close anything.
       - commands: ['wm-disable-binding-mode --name prefix', 'close']
-        bindings: ['q', 'ctrl+q', 'shift+x', 'ctrl+shift+x']
+        bindings: ['shift+q', 'ctrl+shift+q', 'shift+x', 'ctrl+shift+x']
       # Minimize the window.
       - commands: ['wm-disable-binding-mode --name prefix', 'toggle-minimized']
         bindings: ['d', 'ctrl+d']
@@ -397,23 +397,23 @@ binding_modes:
       # Every other key: just leave the mode, nothing reaches the app.
       - commands: ['wm-disable-binding-mode --name prefix']
         bindings: [
-          'g', 'u', 'y', '0',
+          'g', 'q', 'u', 'y', '0',
           'oem_pipe', 'oem_plus', 'oem_comma', 'oem_minus', 'backspace', 'delete', 'insert', 'home',
           'end', 'page_up', 'page_down', 'escape', 'f1', 'f2', 'f3', 'f4',
           'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12',
-          'ctrl+g', 'ctrl+u', 'ctrl+y', 'ctrl+0',
+          'ctrl+g', 'ctrl+q', 'ctrl+u', 'ctrl+y', 'ctrl+0',
           'ctrl+oem_pipe', 'ctrl+oem_plus', 'ctrl+oem_comma', 'ctrl+oem_minus', 'ctrl+space', 'ctrl+backspace', 'ctrl+delete', 'ctrl+insert',
           'ctrl+home', 'ctrl+end', 'ctrl+page_up', 'ctrl+page_down', 'ctrl+escape', 'ctrl+caps_lock', 'ctrl+f1', 'ctrl+f2',
           'ctrl+f3', 'ctrl+f4', 'ctrl+f5', 'ctrl+f6', 'ctrl+f7', 'ctrl+f8', 'ctrl+f9', 'ctrl+f10',
           'ctrl+f11', 'ctrl+f12', 'shift+a', 'shift+b', 'shift+d', 'shift+f', 'shift+g', 'shift+i',
-          'shift+m', 'shift+n', 'shift+o', 'shift+q', 'shift+s', 'shift+t', 'shift+u', 'shift+v',
+          'shift+m', 'shift+n', 'shift+o', 'shift+s', 'shift+t', 'shift+u', 'shift+v',
           'shift+y', 'shift+z', 'shift+0', 'shift+1', 'shift+2', 'shift+3', 'shift+4', 'shift+6',
           'shift+7', 'shift+8', 'shift+9', 'shift+oem_semicolon', 'shift+oem_tilde', 'shift+oem_open_brackets', 'shift+oem_close_brackets', 'shift+oem_pipe',
           'shift+oem_plus', 'shift+oem_minus', 'shift+enter', 'shift+tab', 'shift+backspace', 'shift+delete', 'shift+insert', 'shift+home',
           'shift+end', 'shift+page_up', 'shift+page_down', 'shift+escape', 'shift+caps_lock', 'shift+f1', 'shift+f2', 'shift+f3',
           'shift+f4', 'shift+f5', 'shift+f6', 'shift+f7', 'shift+f8', 'shift+f9', 'shift+f10', 'shift+f11',
           'shift+f12', 'ctrl+shift+a', 'ctrl+shift+b', 'ctrl+shift+d', 'ctrl+shift+f', 'ctrl+shift+g', 'ctrl+shift+i', 'ctrl+shift+m',
-          'ctrl+shift+n', 'ctrl+shift+o', 'ctrl+shift+q', 'ctrl+shift+s', 'ctrl+shift+t', 'ctrl+shift+u', 'ctrl+shift+v', 'ctrl+shift+y',
+          'ctrl+shift+n', 'ctrl+shift+o', 'ctrl+shift+s', 'ctrl+shift+t', 'ctrl+shift+u', 'ctrl+shift+v', 'ctrl+shift+y',
           'ctrl+shift+z', 'ctrl+shift+0', 'ctrl+shift+1', 'ctrl+shift+2', 'ctrl+shift+3', 'ctrl+shift+4', 'ctrl+shift+6', 'ctrl+shift+7',
           'ctrl+shift+8', 'ctrl+shift+9', 'ctrl+shift+oem_semicolon', 'ctrl+shift+oem_tilde', 'ctrl+shift+oem_open_brackets', 'ctrl+shift+oem_close_brackets', 'ctrl+shift+oem_pipe', 'ctrl+shift+oem_plus',
           'ctrl+shift+oem_minus', 'ctrl+shift+enter', 'ctrl+shift+tab', 'ctrl+shift+backspace', 'ctrl+shift+delete', 'ctrl+shift+insert', 'ctrl+shift+home', 'ctrl+shift+end',

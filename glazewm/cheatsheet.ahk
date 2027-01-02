@@ -27,7 +27,7 @@ left := [
     ["Shift+Space", "Split direction, next window"],
     ["a", "Toggle tiling / floating"],
     ["z", "Zoom to fullscreen"],
-    ["q", "Close window"],
+    ["Shift+Q", "Close window"],
     ["d", "Minimize"],
     ["o", "Cycle focus"]
 ]

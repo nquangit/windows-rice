@@ -1,6 +1,6 @@
 ﻿; Popup terminal, like tmux popup (loaded by bar.ahk).
 ; Prefix then ` : show a terminal in the middle of the current monitor, again to hide.
-; Hiding keeps its commands running. Type exit or press prefix + q to close it.
+; Hiding keeps its commands running. Type exit or press prefix + Shift+Q to close it.
 
 POPUP_TITLE := "glazewm-popup"               ; config.yaml recognizes the window by this title
 POPUP_WIDTH := 0.6, POPUP_HEIGHT := 0.6      ; share of the monitor size
